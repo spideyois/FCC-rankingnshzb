@@ -1,0 +1,533 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Barlow Condensed", system-ui, sans-serif;
+  --font-serif-display: "Playfair Display", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-gold: #D4AF37;
+  --color-gold-bright: #F5D76E;
+  --color-gold-muted: #9A7D26;
+  --color-gold-dark: #3D3214;
+  --color-obsidian: #0B0B0D;
+  --color-charcoal: #141418;
+}
+
+/* ============================================================================
+   1. GOLDEN BLACK LUXURY — GOLDEN ROYAL (DEFAULT)
+============================================================================ */
+:root,
+[data-theme="golden_luxury"] {
+  --site-bg: #090806;
+  --site-header: rgba(9, 8, 6, 0.94);
+  --site-surface: #14110B;
+  --site-surface-solid: #14110B;
+  --site-surface-alt: #1B160D;
+  --site-border: rgba(229, 193, 88, 0.42);
+  --site-border-subtle: rgba(229, 193, 88, 0.2);
+  --site-accent: #D4AF37;
+  --site-accent-bright: #F5D76E;
+  --site-accent-soft: #221B0E;
+  --site-on-accent: #090806;
+  --site-text: #FAF6EC;
+  --site-text-secondary: #D9D0BE;
+  --site-text-muted: #A3967E;
+  --site-row-hover: rgba(252, 227, 138, 0.08);
+  --site-row-alt: rgba(212, 175, 55, 0.03);
+  --site-scroll-thumb: #594518;
+  --site-scroll-hover: #D4AF37;
+  --site-card-radius: 14px;
+  --site-btn-radius: 999px;
+  --site-control-radius: 999px;
+  --site-card-shadow: inset 0 1px 0 rgba(252, 227, 138, 0.22), 0 22px 54px -26px rgba(212, 175, 55, 0.28);
+  --site-card-border-w: 1px;
+  --site-heading-font: var(--font-sans);
+  --site-heading-transform: none;
+  --site-heading-tracking: -0.02em;
+}
+
+/* ============================================================================
+   2. SHARP CYBER GRID (Angular HUD / Esports)
+============================================================================ */
+[data-theme="cyber_grid"] {
+  --site-bg: #060B16;
+  --site-header: rgba(6, 11, 22, 0.96);
+  --site-surface: #0C1526;
+  --site-surface-solid: #0C1526;
+  --site-surface-alt: #111F38;
+  --site-border: rgba(56, 189, 248, 0.42);
+  --site-border-subtle: rgba(56, 189, 248, 0.18);
+  --site-accent: #38BDF8;
+  --site-accent-bright: #7DD3FC;
+  --site-accent-soft: #0F2342;
+  --site-on-accent: #060B16;
+  --site-text: #F1F5F9;
+  --site-text-secondary: #CBD5E1;
+  --site-text-muted: #94A3B8;
+  --site-row-hover: rgba(56, 189, 248, 0.1);
+  --site-row-alt: rgba(15, 35, 66, 0.35);
+  --site-scroll-thumb: #1D4ED8;
+  --site-scroll-hover: #38BDF8;
+  --site-card-radius: 2px;
+  --site-btn-radius: 2px;
+  --site-control-radius: 2px;
+  --site-card-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35), 0 0 28px -12px rgba(56, 189, 248, 0.48);
+  --site-card-border-w: 1px;
+  --site-heading-font: var(--font-display);
+  --site-heading-transform: uppercase;
+  --site-heading-tracking: 0.03em;
+}
+
+/* ============================================================================
+   3. BRUTALIST CARBON (Neo-Brutalist Poster)
+============================================================================ */
+[data-theme="brutalist_carbon"] {
+  --site-bg: #111011;
+  --site-header: #111011;
+  --site-surface: #1B191B;
+  --site-surface-solid: #1B191B;
+  --site-surface-alt: #252225;
+  --site-border: #E11D48;
+  --site-border-subtle: rgba(250, 250, 250, 0.22);
+  --site-accent: #E11D48;
+  --site-accent-bright: #FB7185;
+  --site-accent-soft: #2D1119;
+  --site-on-accent: #FFFFFF;
+  --site-text: #FAFAFA;
+  --site-text-secondary: #E4E4E7;
+  --site-text-muted: #A1A1AA;
+  --site-row-hover: rgba(225, 29, 72, 0.14);
+  --site-row-alt: rgba(255, 255, 255, 0.02);
+  --site-scroll-thumb: #E11D48;
+  --site-scroll-hover: #FB7185;
+  --site-card-radius: 4px;
+  --site-btn-radius: 4px;
+  --site-control-radius: 4px;
+  --site-card-shadow: 4px 4px 0 #E11D48;
+  --site-card-border-w: 2.5px;
+  --site-heading-font: var(--font-sans);
+  --site-heading-transform: uppercase;
+  --site-heading-tracking: -0.025em;
+}
+
+/* ============================================================================
+   4. FROSTED GLASS CLUB (Emerald-Teal Glassmorphism)
+============================================================================ */
+[data-theme="frosted_glass"] {
+  --site-bg: #061813;
+  --site-header: rgba(6, 24, 19, 0.72);
+  --site-surface: rgba(14, 38, 30, 0.58);
+  --site-surface-solid: #0E261E;
+  --site-surface-alt: rgba(19, 52, 40, 0.65);
+  --site-border: rgba(16, 185, 129, 0.28);
+  --site-border-subtle: rgba(255, 255, 255, 0.1);
+  --site-accent: #10B981;
+  --site-accent-bright: #E5C158;
+  --site-accent-soft: rgba(16, 185, 129, 0.18);
+  --site-on-accent: #061813;
+  --site-text: #F0FDF8;
+  --site-text-secondary: #D1EDE3;
+  --site-text-muted: #9DC4B5;
+  --site-row-hover: rgba(16, 185, 129, 0.16);
+  --site-row-alt: transparent;
+  --site-scroll-thumb: #10B981;
+  --site-scroll-hover: #E5C158;
+  --site-card-radius: 22px;
+  --site-btn-radius: 999px;
+  --site-control-radius: 999px;
+  --site-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 24px 48px -22px rgba(0, 0, 0, 0.65);
+  --site-card-border-w: 1px;
+  --site-heading-font: var(--font-sans);
+  --site-heading-transform: none;
+  --site-heading-tracking: -0.02em;
+}
+
+/* ============================================================================
+   5. EDITORIAL BROADCAST LIGHT (ICC Stadium Paper)
+============================================================================ */
+[data-theme="editorial_light"] {
+  --site-bg: #F4F5F7;
+  --site-header: rgba(255, 255, 255, 0.96);
+  --site-surface: #FFFFFF;
+  --site-surface-solid: #FFFFFF;
+  --site-surface-alt: #F8FAFC;
+  --site-border: #CBD5E1;
+  --site-border-subtle: #E2E8F0;
+  --site-accent: #1D4ED8;
+  --site-accent-bright: #1D4ED8;
+  --site-accent-soft: #EFF6FF;
+  --site-on-accent: #FFFFFF;
+  --site-text: #0F172A;
+  --site-text-secondary: #334155;
+  --site-text-muted: #475569;
+  --site-row-hover: #EEF2FF;
+  --site-row-alt: #F8FAFC;
+  --site-scroll-thumb: #94A3B8;
+  --site-scroll-hover: #1D4ED8;
+  --site-card-radius: 6px;
+  --site-btn-radius: 4px;
+  --site-control-radius: 6px;
+  --site-card-shadow: none;
+  --site-card-border-w: 1px;
+  --site-heading-font: var(--font-serif-display);
+  --site-heading-transform: none;
+  --site-heading-tracking: -0.015em;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: var(--site-bg);
+    color: var(--site-text);
+  }
+
+  body {
+    background-color: var(--site-bg);
+    color: var(--site-text);
+    min-height: 100vh;
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+
+  [data-theme="golden_luxury"] body {
+    background-image: radial-gradient(ellipse 85% 48% at 50% 0%, rgba(212, 175, 55, 0.14) 0%, rgba(212, 175, 55, 0.04) 44%, transparent 74%);
+    background-repeat: no-repeat;
+  }
+
+  [data-theme="cyber_grid"] body {
+    background-image:
+      linear-gradient(to right, rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(56, 189, 248, 0.06) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  [data-theme="frosted_glass"] body {
+    background-image:
+      radial-gradient(circle at 12% 16%, rgba(16, 185, 129, 0.24), transparent 42%),
+      radial-gradient(circle at 86% 24%, rgba(229, 193, 88, 0.16), transparent 38%),
+      radial-gradient(circle at 52% 88%, rgba(16, 185, 129, 0.15), transparent 45%);
+    background-attachment: fixed;
+  }
+
+  h1, h2, .font-display {
+    font-family: var(--site-heading-font);
+    text-transform: var(--site-heading-transform);
+    letter-spacing: var(--site-heading-tracking);
+  }
+}
+
+/* ============================================================================
+   STRUCTURAL THEME UTILITY CLASSES
+============================================================================ */
+.theme-header {
+  background-color: var(--site-header);
+  border-bottom: 1px solid var(--site-border);
+  backdrop-filter: blur(12px);
+}
+
+[data-theme="golden_luxury"] .theme-header {
+  border-bottom: 1.5px solid #D4AF37;
+  border-image: linear-gradient(90deg, rgba(166, 124, 30, 0.25) 0%, #A67C1E 18%, #FCE38A 50%, #D4AF37 78%, rgba(166, 124, 30, 0.25) 100%) 1;
+  box-shadow: inset 0 1px 0 rgba(252, 227, 138, 0.14), 0 10px 28px -18px rgba(212, 175, 55, 0.35);
+}
+
+[data-theme="brutalist_carbon"] .theme-header {
+  border-bottom: 2.5px solid var(--site-accent);
+  backdrop-filter: none;
+}
+
+[data-theme="editorial_light"] .theme-header {
+  border-bottom: 2px solid #0F172A;
+  backdrop-filter: none;
+}
+
+[data-theme="frosted_glass"] .theme-header {
+  backdrop-filter: blur(16px);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.theme-card {
+  background-color: var(--site-surface);
+  border: var(--site-card-border-w) solid var(--site-border);
+  border-radius: var(--site-card-radius);
+  box-shadow: var(--site-card-shadow);
+  transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+
+[data-theme="golden_luxury"] .theme-card {
+  border: 1px solid rgba(229, 193, 88, 0.42);
+  border-top: 2px solid #E5C158;
+  box-shadow: inset 0 1px 0 rgba(252, 227, 138, 0.22), 0 22px 54px -26px rgba(212, 175, 55, 0.28);
+}
+
+/* Brushed metallic gold gradients for Golden Royal CTAs, active tabs & FCC badge */
+.theme-active-accent {
+  background-color: var(--site-accent);
+  color: var(--site-on-accent);
+}
+
+[data-theme="golden_luxury"] .theme-active-accent {
+  background: linear-gradient(135deg, #FCE38A 0%, #D4AF37 52%, #A67C1E 100%);
+  color: #090806;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 220, 0.6);
+}
+
+.fcc-heading-badge {
+  background-color: var(--site-accent-soft);
+  color: var(--site-accent-bright);
+  border: 1px solid var(--site-border);
+}
+
+[data-theme="golden_luxury"] .fcc-heading-badge {
+  background: linear-gradient(135deg, #FCE38A 0%, #D4AF37 52%, #A67C1E 100%);
+  color: #090806;
+  border: 1px solid rgba(252, 227, 138, 0.72);
+  box-shadow: inset 0 1px 0 rgba(255, 250, 220, 0.68), 0 8px 24px -10px rgba(212, 175, 55, 0.65);
+}
+
+[data-theme="cyber_grid"] .theme-card {
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+}
+
+[data-theme="brutalist_carbon"] .theme-card {
+  border: 2.5px solid #FAFAFA;
+  box-shadow: 4px 4px 0 #E11D48;
+}
+
+[data-theme="frosted_glass"] .theme-card {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 24px 48px -22px rgba(0, 0, 0, 0.65);
+}
+
+[data-theme="editorial_light"] .theme-card {
+  border: 1px solid #CBD5E1;
+  border-top: 3px solid #1D4ED8;
+  box-shadow: none;
+}
+
+/* Primary button & control shapes adapt to active architectural theme */
+.theme-btn {
+  border-radius: var(--site-btn-radius);
+}
+
+[data-theme="brutalist_carbon"] .theme-btn {
+  border: 2px solid #FAFAFA;
+  box-shadow: 2px 2px 0 #E11D48;
+  font-weight: 800;
+}
+
+[data-theme="editorial_light"] .theme-btn {
+  border-radius: 4px;
+}
+
+.theme-control {
+  background-color: var(--site-surface);
+  border: var(--site-card-border-w) solid var(--site-border);
+  border-radius: var(--site-control-radius);
+  color: var(--site-text);
+}
+
+[data-theme="brutalist_carbon"] .theme-control {
+  border: 2px solid #FAFAFA;
+  border-radius: 4px;
+}
+
+[data-theme="frosted_glass"] .theme-control {
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+[data-theme="editorial_light"] .theme-control {
+  background-color: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  border-radius: 6px;
+}
+
+/* Segmented tab strip — Editorial Broadcast Light uses underline tabs */
+.theme-tablist {
+  background-color: var(--site-surface);
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-control-radius);
+  padding: 3px;
+}
+
+[data-theme="brutalist_carbon"] .theme-tablist {
+  border: 2px solid #FAFAFA;
+  border-radius: 4px;
+}
+
+[data-theme="frosted_glass"] .theme-tablist {
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+[data-theme="editorial_light"] .theme-tablist {
+  background-color: transparent;
+  border: none;
+  border-bottom: 1px solid #CBD5E1;
+  border-radius: 0;
+  padding: 0;
+  gap: 4px;
+}
+
+.theme-tab {
+  border-radius: var(--site-btn-radius);
+}
+
+[data-theme="editorial_light"] .theme-tab {
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  padding-bottom: 6px;
+}
+
+[data-theme="editorial_light"] .theme-tab-active {
+  background-color: transparent !important;
+  color: #1D4ED8 !important;
+  border-bottom: 2px solid #1D4ED8 !important;
+}
+
+/* ============================================================================
+   RANKING TABLE ROW ARCHITECTURE PER THEME
+============================================================================ */
+.theme-ranking-table {
+  border-collapse: collapse;
+}
+
+/* Sharp Cyber Grid: separated rectangular row strips with left vertical indicator */
+[data-theme="cyber_grid"] .theme-ranking-table.is-short-mode {
+  border-collapse: separate;
+  border-spacing: 0 5px;
+}
+
+[data-theme="cyber_grid"] .theme-ranking-table.is-short-mode tbody tr td:first-child {
+  box-shadow: inset 3px 0 0 #38BDF8;
+}
+
+[data-theme="cyber_grid"] .theme-ranking-table.is-short-mode tbody tr td {
+  border-top: 1px solid rgba(56, 189, 248, 0.18);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.18);
+}
+
+[data-theme="cyber_grid"] .theme-ranking-table.is-short-mode tbody tr td:last-child {
+  border-right: 1px solid rgba(56, 189, 248, 0.25);
+}
+
+/* Brutalist Carbon: full cell grid lines inside tables */
+[data-theme="brutalist_carbon"] .theme-ranking-table th,
+[data-theme="brutalist_carbon"] .theme-ranking-table td {
+  border: 1px solid rgba(250, 250, 250, 0.18);
+}
+
+[data-theme="brutalist_carbon"] .theme-ranking-table thead th {
+  border-bottom: 2px solid #E11D48;
+  font-weight: 800;
+}
+
+/* Frosted Glass Club: floating pill-shaped team rows with 6px vertical gaps */
+[data-theme="frosted_glass"] .theme-ranking-table.is-short-mode {
+  border-collapse: separate;
+  border-spacing: 0 6px;
+}
+
+[data-theme="frosted_glass"] .theme-ranking-table.is-short-mode tbody tr td {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="frosted_glass"] .theme-ranking-table.is-short-mode tbody tr td:first-child {
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  border-top-left-radius: 999px;
+  border-bottom-left-radius: 999px;
+}
+
+[data-theme="frosted_glass"] .theme-ranking-table.is-short-mode tbody tr td:last-child {
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  border-top-right-radius: 999px;
+  border-bottom-right-radius: 999px;
+}
+
+/* Editorial Broadcast Light: crisp zebra row stripes */
+[data-theme="editorial_light"] .theme-ranking-table tbody tr:not(.team-color-row):nth-child(even) {
+  background-color: #F8FAFC;
+}
+
+[data-theme="editorial_light"] .theme-ranking-table tbody tr {
+  border-bottom: 1px solid #E2E8F0;
+}
+
+/* Vivid Team Theme Color rows across all themes */
+.theme-ranking-table:has(tbody tr.team-color-row) {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.theme-ranking-table tbody tr.team-color-row {
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--team-color) 42%, transparent) 0%,
+    color-mix(in srgb, var(--team-color) 20%, transparent) 68%,
+    color-mix(in srgb, var(--team-color) 10%, transparent) 100%
+  );
+  box-shadow:
+    inset 4px 0 0 var(--team-color),
+    inset 0 0 0 1px color-mix(in srgb, var(--team-color) 55%, transparent);
+}
+
+.theme-ranking-table tbody tr.team-color-row:hover {
+  filter: brightness(1.08);
+}
+
+.theme-ranking-table tbody tr.team-color-row td {
+  border-color: color-mix(in srgb, var(--team-color) 32%, transparent);
+}
+
+[data-theme="cyber_grid"] .theme-ranking-table.is-short-mode tbody tr.team-color-row td:first-child {
+  box-shadow: inset 4px 0 0 var(--team-color);
+}
+
+[data-theme="frosted_glass"] .theme-ranking-table.is-short-mode tbody tr.team-color-row td:first-child {
+  border-left: 4px solid var(--team-color);
+}
+
+/* Heading optical polish for Brutalist & Cyber */
+[data-theme="brutalist_carbon"] h1,
+[data-theme="brutalist_carbon"] h2 {
+  font-weight: 800;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.gold-glow-subtle {
+  box-shadow: 0 0 22px -6px rgba(212, 175, 55, 0.3);
+}
+
+.blue-glow-subtle {
+  box-shadow: 0 0 22px -6px rgba(59, 130, 246, 0.35);
+}
+
+.red-glow-subtle {
+  box-shadow: 0 0 22px -6px rgba(225, 29, 72, 0.35);
+}
+
+/* Smooth theme scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--site-bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--site-scroll-thumb);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--site-scroll-hover);
+}
