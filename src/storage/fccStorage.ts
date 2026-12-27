@@ -1,3 +1,4 @@
+import { pushCloud } from './cloud';
 import { createSeedDatabase } from '../data/seedData';
 import { FCCDatabase } from '../types/fcc';
 
@@ -94,6 +95,7 @@ export function saveDatabase(db: FCCDatabase, refreshTimestamp = true): FCCDatab
   } catch (err) {
     console.error('Failed to persist FCC database to localStorage:', err);
   }
+  if (refreshTimestamp) pushCloud(updated);
   return updated;
 }
 
