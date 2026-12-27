@@ -204,6 +204,106 @@ export function RulesView() {
         </div>
       </div>
 
+      {/* Official Bowling Ranking Rules (Big Format) */}
+      <div className="theme-card overflow-hidden">
+        <div className="px-5 sm:px-6 py-4 bg-[var(--site-surface-alt)] border-b border-[var(--site-border-subtle)]">
+          <div className="text-xs font-semibold uppercase tracking-wider text-[var(--site-accent)]">
+            Official Bowling Ranking Rules (Big Format)
+          </div>
+          <div className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--site-accent-bright)] mt-1">
+            Bowling Rating = Total Bowling Points ÷ Total Bowling Innings
+          </div>
+          <p className="text-xs text-[var(--site-text-muted)] mt-1">
+            Minimum innings eligibility automatically matches FCC Batting Ranking rules (S-1: 3 · S-2 to S-7: 5 · S-8+: 10).
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[var(--site-border-subtle)] text-sm">
+          <div>
+            <div className="px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-[var(--site-accent-bright)] bg-[var(--site-surface-alt)]/50 border-b border-[var(--site-border-subtle)]">
+              Base &amp; Special Bonuses
+            </div>
+            <table className="w-full">
+              <tbody className="divide-y divide-[var(--site-border-subtle)] tabular-nums">
+                <tr><td className="py-2 px-5 text-[var(--site-text-secondary)]">Each Wicket</td><td className="py-2 px-5 text-right font-mono font-semibold text-emerald-500">+10</td></tr>
+                <tr><td className="py-2 px-5 text-[var(--site-text-secondary)]">Hat-trick</td><td className="py-2 px-5 text-right font-mono font-semibold text-emerald-500">+10</td></tr>
+                <tr><td className="py-2 px-5 text-[var(--site-text-secondary)]">Maiden Over</td><td className="py-2 px-5 text-right font-mono font-semibold text-emerald-500">+3</td></tr>
+                <tr><td className="py-2 px-5 text-[var(--site-text-secondary)]">Skipped Season</td><td className="py-2 px-5 text-right font-mono font-semibold text-rose-500">-20%</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div>
+            <div className="px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-[var(--site-accent-bright)] bg-[var(--site-surface-alt)]/50 border-b border-[var(--site-border-subtle)]">
+              Innings Milestones (Final Replaces Normal)
+            </div>
+            <table className="w-full">
+              <tbody className="divide-y divide-[var(--site-border-subtle)] tabular-nums">
+                <tr><td className="py-2 px-5 text-[var(--site-text-secondary)]">3W Normal / Final</td><td className="py-2 px-5 text-right font-mono font-semibold text-emerald-500">+5 / +10</td></tr>
+                <tr><td className="py-2 px-5 text-[var(--site-text-secondary)]">4W Normal / Final</td><td className="py-2 px-5 text-right font-mono font-semibold text-emerald-500">+10 / +15</td></tr>
+                <tr><td className="py-2 px-5 text-[var(--site-text-secondary)]">5W Normal / Final</td><td className="py-2 px-5 text-right font-mono font-semibold text-emerald-500">+20 / +25</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div>
+            <div className="px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-[var(--site-accent-bright)] bg-[var(--site-surface-alt)]/50 border-b border-[var(--site-border-subtle)]">
+              Career Economy (Min 3.0 Overs)
+            </div>
+            <table className="w-full">
+              <tbody className="divide-y divide-[var(--site-border-subtle)] tabular-nums">
+                <tr><td className="py-2 px-5 text-[var(--site-text-secondary)]">≤ 6.00</td><td className="py-2 px-5 text-right font-mono font-semibold text-emerald-500">+10</td></tr>
+                <tr><td className="py-2 px-5 text-[var(--site-text-secondary)]">6.01 – 7.99</td><td className="py-2 px-5 text-right font-mono font-semibold text-emerald-500">+7</td></tr>
+                <tr><td className="py-2 px-5 text-[var(--site-text-secondary)]">8.00 – 9.99</td><td className="py-2 px-5 text-right font-mono font-semibold text-emerald-500">+3</td></tr>
+                <tr><td className="py-2 px-5 text-[var(--site-text-secondary)]">10.00 – 15.00</td><td className="py-2 px-5 text-right font-mono font-semibold text-rose-500">-3</td></tr>
+                <tr><td className="py-2 px-5 text-[var(--site-text-secondary)]">&gt; 15.00</td><td className="py-2 px-5 text-right font-mono font-semibold text-rose-500">-5</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      {/* Official All-rounder Ranking Rules */}
+      <div className="theme-card overflow-hidden">
+        <div className="px-5 sm:px-6 py-4 bg-[var(--site-surface-alt)] border-b border-[var(--site-border-subtle)]">
+          <div className="text-xs font-semibold uppercase tracking-wider text-[var(--site-accent)]">
+            Official All-rounder Ranking Rules
+          </div>
+          <div className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--site-accent-bright)] mt-1">
+            All-rounder Rating = Batting Rating × Bowling Rating
+          </div>
+          <p className="text-xs text-[var(--site-text-muted)] mt-1">
+            Calculated live from the existing FCC Batting Rating and FCC Bowling Rating separately for BIG and MINI formats.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[var(--site-border-subtle)] text-sm">
+          <div className="p-5">
+            <div className="text-xs font-bold uppercase tracking-wider text-[var(--site-accent-bright)] mb-1.5">
+              Qualification
+            </div>
+            <p className="text-xs text-[var(--site-text-secondary)] leading-relaxed">
+              Players must have positive (&gt; 0) Batting and Bowling Ratings and meet the minimum combined <strong className="text-[var(--site-text)]">Total Innings (Batting + Bowling)</strong> requirement. Innings are not checked separately.
+            </p>
+          </div>
+          <div className="p-5">
+            <div className="text-xs font-bold uppercase tracking-wider text-[var(--site-accent-bright)] mb-1.5">
+              Ranking &amp; Tie-Breaking
+            </div>
+            <p className="text-xs text-[var(--site-text-secondary)] leading-relaxed">
+              Ranked descending by All-rounder Rating. Ties break by higher sum of Batting + Bowling Ratings, higher combined points, then alphabetically by name.
+            </p>
+          </div>
+          <div className="p-5">
+            <div className="text-xs font-bold uppercase tracking-wider text-[var(--site-accent-bright)] mb-1.5">
+              Display Modes
+            </div>
+            <p className="text-xs text-[var(--site-text-secondary)] leading-relaxed">
+              Short View shows Rank, Move, Player Name, and All-rounder Rating. Full View adds Batting Rating and Bowling Rating. Supports both Career and Season-wise filters.
+            </p>
+          </div>
+        </div>
+      </div>
+
       {/* Quick Sandbox Rating Calculator */}
       <div className="theme-card overflow-hidden">
         <div className="px-5 sm:px-6 py-4 bg-[var(--site-surface-alt)] border-b border-[var(--site-border-subtle)] flex flex-wrap items-center justify-between gap-2">

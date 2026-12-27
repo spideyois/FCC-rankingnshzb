@@ -174,6 +174,38 @@
   --site-heading-tracking: -0.015em;
 }
 
+/* ============================================================================
+   6. PURE SOLID BROADCAST (Strictly Opaque Solid Colours — Zero Translucency)
+============================================================================ */
+[data-theme="pure_solid"] {
+  --site-bg: #0D1117;
+  --site-header: #111827;
+  --site-surface: #161B22;
+  --site-surface-solid: #161B22;
+  --site-surface-alt: #1F2937;
+  --site-border: #374151;
+  --site-border-subtle: #263040;
+  --site-accent: #F59E0B;
+  --site-accent-bright: #FBBF24;
+  --site-accent-soft: #29200C;
+  --site-on-accent: #0D1117;
+  --site-text: #FFFFFF;
+  --site-text-secondary: #E5E7EB;
+  --site-text-muted: #9CA3AF;
+  --site-row-hover: #212A36;
+  --site-row-alt: #1A222E;
+  --site-scroll-thumb: #4B5563;
+  --site-scroll-hover: #F59E0B;
+  --site-card-radius: 8px;
+  --site-btn-radius: 6px;
+  --site-control-radius: 6px;
+  --site-card-shadow: none;
+  --site-card-border-w: 1px;
+  --site-heading-font: var(--font-display);
+  --site-heading-transform: none;
+  --site-heading-tracking: -0.01em;
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
@@ -207,6 +239,11 @@
       radial-gradient(circle at 86% 24%, rgba(229, 193, 88, 0.16), transparent 38%),
       radial-gradient(circle at 52% 88%, rgba(16, 185, 129, 0.15), transparent 45%);
     background-attachment: fixed;
+  }
+
+  [data-theme="pure_solid"] body {
+    background-image: none;
+    background-color: #0D1117;
   }
 
   h1, h2, .font-display {
@@ -244,6 +281,14 @@
 [data-theme="frosted_glass"] .theme-header {
   backdrop-filter: blur(16px);
   box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="pure_solid"] .theme-header {
+  background-color: #111827;
+  border-bottom: 2px solid #F59E0B;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
 }
 
 .theme-card {
@@ -285,6 +330,70 @@
   box-shadow: inset 0 1px 0 rgba(255, 250, 220, 0.68), 0 8px 24px -10px rgba(212, 175, 55, 0.65);
 }
 
+[data-theme="pure_solid"] .theme-active-accent {
+  background: #F59E0B;
+  color: #0D1117;
+  box-shadow: none;
+}
+
+[data-theme="pure_solid"] .fcc-heading-badge {
+  background: #F59E0B;
+  color: #0D1117;
+  border: 1px solid #D97706;
+  box-shadow: none;
+}
+
+/* Unified Championship Golden Heading with Integrated Dropdown */
+.fcc-unified-gold-heading {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    135deg,
+    #FFF3B5 0%,
+    #F5D76E 22%,
+    #D4AF37 54%,
+    #B08420 82%,
+    #E6C35C 100%
+  );
+  color: #0B0904;
+  border: 1.5px solid rgba(255, 243, 181, 0.9);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 253, 235, 0.85),
+    inset 0 -2px 6px rgba(120, 82, 12, 0.38),
+    0 0 0 1px rgba(212, 175, 55, 0.45),
+    0 0 28px -4px rgba(212, 175, 55, 0.55),
+    0 14px 34px -16px rgba(212, 175, 55, 0.65);
+  transition: transform 160ms ease, box-shadow 200ms ease, filter 160ms ease;
+}
+
+.fcc-unified-gold-heading::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 18%,
+    rgba(255, 255, 255, 0.42) 38%,
+    rgba(255, 250, 220, 0.14) 50%,
+    transparent 66%
+  );
+  pointer-events: none;
+}
+
+.fcc-unified-gold-heading:hover {
+  filter: brightness(1.04);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 253, 235, 0.95),
+    inset 0 -2px 6px rgba(120, 82, 12, 0.35),
+    0 0 0 1px rgba(252, 227, 138, 0.65),
+    0 0 36px -2px rgba(245, 215, 110, 0.7),
+    0 16px 38px -14px rgba(212, 175, 55, 0.72);
+}
+
+.fcc-unified-gold-heading:active {
+  transform: translateY(1px);
+}
+
 [data-theme="cyber_grid"] .theme-card {
   clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
 }
@@ -304,6 +413,15 @@
   border: 1px solid #CBD5E1;
   border-top: 3px solid #1D4ED8;
   box-shadow: none;
+}
+
+[data-theme="pure_solid"] .theme-card {
+  background-color: #161B22;
+  border: 1px solid #374151;
+  border-top: 3px solid #F59E0B;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 /* Primary button & control shapes adapt to active architectural theme */
@@ -489,6 +607,21 @@
 
 [data-theme="frosted_glass"] .theme-ranking-table.is-short-mode tbody tr.team-color-row td:first-child {
   border-left: 4px solid var(--team-color);
+}
+
+/* Pure Solid theme: pure flat opaque team color rows with zero translucency or gradients */
+[data-theme="pure_solid"] .theme-ranking-table tbody tr.team-color-row {
+  background-color: var(--team-color);
+  background-image: none;
+  box-shadow: inset 4px 0 0 #FFFFFF;
+}
+
+[data-theme="pure_solid"] .theme-ranking-table tbody tr.team-color-row:hover {
+  filter: brightness(0.92);
+}
+
+[data-theme="pure_solid"] .theme-ranking-table tbody tr.team-color-row td {
+  border-color: #0D1117;
 }
 
 /* Heading optical polish for Brutalist & Cyber */

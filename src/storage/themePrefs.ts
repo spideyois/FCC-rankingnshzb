@@ -1,7 +1,9 @@
 import { RankingBoxTheme, SiteTheme } from '../types/fcc';
+import type { PlayerRankingTheme } from '../types/players';
 
 export const SITE_THEME_KEY = 'fcc_site_theme_v1';
 export const RANKING_BOX_THEME_KEY = 'fcc_ranking_box_theme_v1';
+export const PLAYER_RANKING_THEME_KEY = 'fcc_player_ranking_theme_v1';
 
 export const SITE_THEME_OPTIONS: {
   id: SiteTheme;
@@ -15,6 +17,7 @@ export const SITE_THEME_OPTIONS: {
   { id: 'brutalist_carbon', label: 'Brutalist Carbon', shortLabel: 'Brutalist', swatchPrimary: '#E11D48', swatchBg: '#111011' },
   { id: 'frosted_glass', label: 'Frosted Glass Club', shortLabel: 'Glass Club', swatchPrimary: '#10B981', swatchBg: '#061813' },
   { id: 'editorial_light', label: 'Editorial Broadcast Light', shortLabel: 'Editorial', swatchPrimary: '#1D4ED8', swatchBg: '#F4F5F7' },
+  { id: 'pure_solid', label: 'Pure Solid Broadcast', shortLabel: 'Pure Solid', swatchPrimary: '#F59E0B', swatchBg: '#0D1117' },
 ];
 
 const LEGACY_THEME_MAP: Record<string, SiteTheme> = {
@@ -32,7 +35,8 @@ export function loadSiteTheme(): SiteTheme {
       val === 'cyber_grid' ||
       val === 'brutalist_carbon' ||
       val === 'frosted_glass' ||
-      val === 'editorial_light'
+      val === 'editorial_light' ||
+      val === 'pure_solid'
     ) {
       return val;
     }
@@ -71,6 +75,24 @@ export function loadRankingBoxTheme(): RankingBoxTheme {
 export function saveRankingBoxTheme(theme: RankingBoxTheme): void {
   try {
     localStorage.setItem(RANKING_BOX_THEME_KEY, theme);
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
+export function loadPlayerRankingTheme(): PlayerRankingTheme {
+  try {
+    const val = localStorage.getItem(PLAYER_RANKING_THEME_KEY);
+    if (val === 'default' || val === 'team') return val;
+  } catch {
+    // Ignore storage access errors
+  }
+  return 'default';
+}
+
+export function savePlayerRankingTheme(theme: PlayerRankingTheme): void {
+  try {
+    localStorage.setItem(PLAYER_RANKING_THEME_KEY, theme);
   } catch {
     // Ignore storage access errors
   }

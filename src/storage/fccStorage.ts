@@ -51,30 +51,42 @@ function isValidDatabaseShape(candidate: unknown): candidate is FCCDatabase {
   );
 }
 
+function normalizeDatabase(db: FCCDatabase): FCCDatabase {
+  return {
+    ...db,
+    players: Array.isArray(db.players) ? db.players : [],
+    battingEntries: Array.isArray(db.battingEntries) ? db.battingEntries : [],
+    bowlingEntries: Array.isArray(db.bowlingEntries) ? db.bowlingEntries : [],
+    playerParticipation: Array.isArray(db.playerParticipation) ? db.playerParticipation : [],
+    seasonMetadata: Array.isArray(db.seasonMetadata) ? db.seasonMetadata : [],
+    pdfImports: Array.isArray(db.pdfImports) ? db.pdfImports : [],
+  };
+}
+
 export function loadDatabase(): FCCDatabase {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) {
-      const seed = createSeedDatabase();
+      const seed = normalizeDatabase(createSeedDatabase());
       saveDatabase(seed, false);
       return seed;
     }
     const parsed: unknown = JSON.parse(raw);
     if (!isValidDatabaseShape(parsed)) {
-      const seed = createSeedDatabase();
+      const seed = normalizeDatabase(createSeedDatabase());
       saveDatabase(seed, false);
       return seed;
     }
-    return parsed;
+    return normalizeDatabase(parsed);
   } catch {
-    const seed = createSeedDatabase();
+    const seed = normalizeDatabase(createSeedDatabase());
     return seed;
   }
 }
 
 export function saveDatabase(db: FCCDatabase, refreshTimestamp = true): FCCDatabase {
   const updated: FCCDatabase = {
-    ...db,
+    ...normalizeDatabase(db),
     lastUpdated: refreshTimestamp ? new Date().toISOString() : db.lastUpdated,
   };
   try {
@@ -86,7 +98,7 @@ export function saveDatabase(db: FCCDatabase, refreshTimestamp = true): FCCDatab
 }
 
 export function resetToSampleDatabase(): FCCDatabase {
-  const seed = createSeedDatabase();
+  const seed = normalizeDatabase(createSeedDatabase());
   return saveDatabase(seed, true);
 }
 
@@ -97,12 +109,18 @@ export function createEmptyDatabase(): FCCDatabase {
     teams: [],
     tournaments: [],
     matches: [],
+    players: [],
+    battingEntries: [],
+    bowlingEntries: [],
+    playerParticipation: [],
+    seasonMetadata: [],
+    pdfImports: [],
   };
   return saveDatabase(empty, true);
 }
 
 export function exportDatabaseJson(db: FCCDatabase): string {
-  return JSON.stringify(db, null, 2);
+  return JSON.stringify(normalizeDatabase(db), null, 2);
 }
 
 export function parseAndValidateImportJson(rawJson: string): {
@@ -158,7 +176,20 @@ export function parseAndValidateImportJson(rawJson: string): {
       matchIds.add(m.id);
     }
 
-    return { ok: true, database: saveDatabase(parsed, true) };
+    if (parsed.players && !Array.isArray(parsed.players)) {
+      return { ok: false, error: 'Invalid players array in backup file.' };
+    }
+    if (parsed.battingEntries && !Array.isArray(parsed.battingEntries)) {
+      return { ok: false, error: 'Invalid battingEntries array in backup file.' };
+    }
+    if (parsed.bowlingEntries && !Array.isArray(parsed.bowlingEntries)) {
+      return { ok: false, error: 'Invalid bowlingEntries array in backup file.' };
+    }
+    if (parsed.pdfImports && !Array.isArray(parsed.pdfImports)) {
+      return { ok: false, error: 'Invalid pdfImports array in backup file.' };
+    }
+
+    return { ok: true, database: saveDatabase(normalizeDatabase(parsed), true) };
   } catch (err) {
     return {
       ok: false,

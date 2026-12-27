@@ -2,6 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Calendar, ChevronDown, Lock, Menu, Palette, Shield, X } from 'lucide-react';
 import { AdminLockGate } from './components/AdminLockGate';
 import { AdminPanel, AdminTab } from './components/AdminPanel';
+import { AllRounderRankingView } from './components/AllRounderRankingView';
+import { BattingRankingView } from './components/BattingRankingView';
+import { BowlingRankingView } from './components/BowlingRankingView';
+import { PlayersDirectory } from './components/PlayersDirectory';
 import { RankingTable } from './components/RankingTable';
 import { RulesView } from './components/RulesView';
 import { TeamDetailModal } from './components/TeamDetailModal';
@@ -9,6 +13,7 @@ import { TeamRankingInsights } from './components/TeamRankingInsights';
 import { TeamsDirectory } from './components/TeamsDirectory';
 import { TournamentEntryForm } from './components/TournamentEntryForm';
 import { TournamentsView } from './components/TournamentsView';
+import type { PlayerRankingTheme, RankingCategory } from './types/players';
 import { calculateFCCRankings, formatLongDate } from './engine/rankingEngine';
 import {
   hasConfiguredPin,
@@ -17,8 +22,10 @@ import {
 } from './storage/adminAuth';
 import { loadDatabase, saveDatabase } from './storage/fccStorage';
 import {
+  loadPlayerRankingTheme,
   loadRankingBoxTheme,
   loadSiteTheme,
+  savePlayerRankingTheme,
   saveRankingBoxTheme,
   saveSiteTheme,
   SITE_THEME_OPTIONS,
@@ -31,12 +38,14 @@ import {
   SiteTheme,
 } from './types/fcc';
 
-type AppView = 'rankings' | 'entry' | 'tournaments' | 'teams' | 'rules' | 'admin';
+type AppView = 'rankings' | 'players' | 'entry' | 'tournaments' | 'teams' | 'rules' | 'admin';
 
 export default function App() {
   const [db, setDb] = useState<FCCDatabase>(() => loadDatabase());
   const [activeView, setActiveView] = useState<AppView>('rankings');
+  const [rankingCategory, setRankingCategory] = useState<RankingCategory>('team');
   const [adminTab, setAdminTab] = useState<AdminTab>('entry');
+  const [adminRulesSubTab, setAdminRulesSubTab] = useState<'batting' | 'bowling'>('batting');
   const [format, setFormat] = useState<RankingFormat>('BIG');
   const [snapshotValue, setSnapshotValue] = useState<string>('LATEST');
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
@@ -44,6 +53,9 @@ export default function App() {
   const [siteTheme, setSiteTheme] = useState<SiteTheme>(() => loadSiteTheme());
   const [rankingBoxTheme, setRankingBoxTheme] = useState<RankingBoxTheme>(() =>
     loadRankingBoxTheme()
+  );
+  const [playerRankingTheme, setPlayerRankingTheme] = useState<PlayerRankingTheme>(() =>
+    loadPlayerRankingTheme()
   );
   const [rankingViewMode, setRankingViewMode] = useState<RankingViewMode>('short');
   const [pinConfigured, setPinConfigured] = useState<boolean>(() => hasConfiguredPin());
@@ -67,6 +79,10 @@ export default function App() {
   useEffect(() => {
     saveRankingBoxTheme(rankingBoxTheme);
   }, [rankingBoxTheme]);
+
+  useEffect(() => {
+    savePlayerRankingTheme(playerRankingTheme);
+  }, [playerRankingTheme]);
 
   // Recalculate active format rankings instantaneously from raw source records
   const rankingResult = useMemo(
@@ -94,14 +110,16 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleOpenAdmin = (tab: AdminTab = 'entry') => {
+  const handleOpenAdmin = (tab: AdminTab = 'entry', rulesSubTab: 'batting' | 'bowling' = 'batting') => {
     setAdminTab(tab);
+    setAdminRulesSubTab(rulesSubTab);
     handleNavigate('admin');
   };
 
   const lastUpdatedText = formatLongDate(db.lastUpdated);
 
   const isLightTheme = siteTheme === 'editorial_light';
+  const isPureSolidTheme = siteTheme === 'pure_solid';
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--site-bg)] text-[var(--site-text)] transition-colors duration-200">
@@ -124,6 +142,7 @@ export default function App() {
             {(
               [
                 { id: 'rankings', label: 'Ranking' },
+                { id: 'players', label: 'Players' },
                 { id: 'teams', label: 'Teams' },
                 { id: 'tournaments', label: 'Tournament' },
                 { id: 'rules', label: 'Rules' },
@@ -207,6 +226,7 @@ export default function App() {
             {(
               [
                 { id: 'rankings', label: 'Ranking' },
+                { id: 'players', label: 'Players' },
                 { id: 'teams', label: 'Teams' },
                 { id: 'tournaments', label: 'Tournament' },
                 { id: 'rules', label: 'Rules' },
@@ -274,73 +294,98 @@ export default function App() {
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         {activeView === 'rankings' && (
           <div className="space-y-10">
-            {/* Clean Minimal Ranking Header + Compact Controls */}
-            <section className="space-y-5">
-              <div className="flex flex-col gap-5 border-b border-[var(--site-border)] pb-6">
-                <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-                  {/* Title & Actual Calculation Date */}
-                  <div>
-                    <div className="flex items-center gap-3 flex-wrap">
-                      <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-[var(--site-text)] leading-none">
-                        FCC Team's Ranking
-                      </h1>
-                      {rankingResult.isLatest && (
-                        <span className="theme-btn theme-active-accent px-2.5 py-0.5 text-[11px] font-bold tracking-wider uppercase whitespace-nowrap">
-                          LATEST
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-2.5 text-sm text-[var(--site-text-muted)] flex items-center gap-2 tabular-nums">
-                      <Calendar className="w-4 h-4 text-[var(--site-accent)] shrink-0" />
-                      <span>Last Updated: {lastUpdatedText}</span>
-                      {!rankingResult.isLatest && (
-                        <>
-                          <span aria-hidden="true" className="opacity-50">·</span>
-                          <span className="text-[var(--site-accent-bright)] font-medium">
-                            {rankingResult.snapshotLabel}
-                          </span>
-                        </>
-                      )}
-                    </p>
-                  </div>
+            {/* Compact Controls + Single Unified Ranking Box */}
+            <section className="space-y-4">
+              {/* Restored Main Page Heading & Dynamic Last Updated Line */}
+              <div className="space-y-2 pb-1">
+                <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                  <h1 className="font-display text-[32px] min-[390px]:text-4xl sm:text-5xl font-extrabold tracking-tight leading-none text-[var(--site-accent-bright)]">
+                    FCC Team&apos;s Ranking
+                  </h1>
+                  <span className="inline-flex items-center px-2.5 py-1 rounded-[4px] border border-[var(--site-accent)]/55 bg-[var(--site-accent-soft)] text-[var(--site-accent-bright)] text-[10px] sm:text-xs font-extrabold uppercase tracking-wider leading-none">
+                    {rankingCategory === 'team' && !rankingResult.isLatest
+                      ? rankingResult.snapshotLabel
+                      : 'LATEST'}
+                  </span>
                 </div>
+                <p className="text-xs sm:text-sm text-[var(--site-text-muted)] flex items-center gap-1.5 tabular-nums">
+                  <Calendar className="w-3.5 h-3.5 text-[var(--site-accent)] shrink-0" />
+                  <span>Last Updated: {lastUpdatedText}</span>
+                </p>
+              </div>
 
-                {/* Ranking Box Theme Selector (Split Mode vs Team Theme Color) */}
+              <div className="flex flex-col gap-3">
+                {/* Ranking Box Theme Selector */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="inline-flex flex-wrap items-center gap-2">
                     <span className="text-xs font-semibold text-[var(--site-text-muted)]">Ranking Box Theme:</span>
-                    <div
-                      className="theme-tablist inline-flex items-center"
-                      role="radiogroup"
-                      aria-label="Ranking box theme"
-                    >
-                      <button
-                        type="button"
-                        role="radio"
-                        aria-checked={rankingBoxTheme === 'split'}
-                        onClick={() => setRankingBoxTheme('split')}
-                        className={`theme-tab px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
-                          rankingBoxTheme === 'split'
-                            ? 'bg-gradient-to-r from-[#2563EB] to-[#B91C3C] text-white theme-tab-active'
-                            : 'text-[var(--site-text-muted)] hover:text-[var(--site-text)]'
-                        }`}
+                    {rankingCategory === 'team' ? (
+                      <div
+                        className="theme-tablist inline-flex items-center"
+                        role="radiogroup"
+                        aria-label="Ranking box theme"
                       >
-                        Split Mode (Big Blue / Mini Red)
-                      </button>
-                      <button
-                        type="button"
-                        role="radio"
-                        aria-checked={rankingBoxTheme === 'team'}
-                        onClick={() => setRankingBoxTheme('team')}
-                        className={`theme-tab px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
-                          rankingBoxTheme === 'team'
-                            ? 'theme-active-accent theme-tab-active'
-                            : 'text-[var(--site-text-muted)] hover:text-[var(--site-text)]'
-                        }`}
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={rankingBoxTheme === 'split'}
+                          onClick={() => setRankingBoxTheme('split')}
+                          className={`theme-tab px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
+                            rankingBoxTheme === 'split'
+                              ? 'bg-gradient-to-r from-[#2563EB] to-[#B91C3C] text-white theme-tab-active'
+                              : 'text-[var(--site-text-muted)] hover:text-[var(--site-text)]'
+                          }`}
+                        >
+                          Split Mode (Big Blue / Mini Red)
+                        </button>
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={rankingBoxTheme === 'team'}
+                          onClick={() => setRankingBoxTheme('team')}
+                          className={`theme-tab px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
+                            rankingBoxTheme === 'team'
+                              ? 'theme-active-accent theme-tab-active'
+                              : 'text-[var(--site-text-muted)] hover:text-[var(--site-text)]'
+                          }`}
+                        >
+                          Team Theme Color
+                        </button>
+                      </div>
+                    ) : (
+                      <div
+                        className="theme-tablist inline-flex items-center"
+                        role="radiogroup"
+                        aria-label="Player ranking box theme"
                       >
-                        Team Theme Color
-                      </button>
-                    </div>
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={playerRankingTheme === 'default'}
+                          onClick={() => setPlayerRankingTheme('default')}
+                          className={`theme-tab px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
+                            playerRankingTheme === 'default'
+                              ? 'bg-[#2563EB] text-white theme-tab-active'
+                              : 'text-[var(--site-text-muted)] hover:text-[var(--site-text)]'
+                          }`}
+                        >
+                          Default Theme
+                        </button>
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={playerRankingTheme === 'team'}
+                          onClick={() => setPlayerRankingTheme('team')}
+                          className={`theme-tab px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
+                            playerRankingTheme === 'team'
+                              ? 'theme-active-accent theme-tab-active'
+                              : 'text-[var(--site-text-muted)] hover:text-[var(--site-text)]'
+                          }`}
+                        >
+                          Last Played Season Team Theme
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   {/* Quick Website Theme Swatches for desktop discovery */}
@@ -359,9 +404,13 @@ export default function App() {
                               ? 'scale-110 ring-2 ring-[var(--site-accent)] border-[var(--site-text)]'
                               : 'border-[var(--site-border)] hover:scale-105'
                           }`}
-                          style={{
-                            background: `linear-gradient(135deg, ${opt.swatchBg} 45%, ${opt.swatchPrimary} 55%)`,
-                          }}
+                          style={
+                            opt.id === 'pure_solid'
+                              ? { backgroundColor: opt.swatchPrimary }
+                              : {
+                                  background: `linear-gradient(135deg, ${opt.swatchBg} 45%, ${opt.swatchPrimary} 55%)`,
+                                }
+                          }
                         />
                       ))}
                     </div>
@@ -369,32 +418,84 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Primary Focus: Main Ranking Table with Short (default) | Full Toggle */}
-              <RankingTable
-                rows={rankingResult.rows}
-                format={format}
-                onFormatChange={setFormat}
-                snapshotValue={snapshotValue}
-                availableSnapshots={rankingResult.availableSnapshots}
-                onSnapshotChange={setSnapshotValue}
-                isLightTheme={isLightTheme}
-                boxTheme={rankingBoxTheme}
-                viewMode={rankingViewMode}
-                onViewModeChange={setRankingViewMode}
-                onSelectTeam={(id) => setSelectedTeamId(id)}
-                showDelta={true}
-                emptyActionLabel="Open Admin Panel"
-                onEmptyAction={() => handleOpenAdmin('entry')}
-              />
+              {rankingCategory === 'team' && (
+                <RankingTable
+                  rows={rankingResult.rows}
+                  rankingCategory={rankingCategory}
+                  onRankingCategoryChange={setRankingCategory}
+                  format={format}
+                  onFormatChange={setFormat}
+                  snapshotValue={snapshotValue}
+                  availableSnapshots={rankingResult.availableSnapshots}
+                  onSnapshotChange={setSnapshotValue}
+                  isLightTheme={isLightTheme}
+                  isPureSolidTheme={isPureSolidTheme}
+                  boxTheme={rankingBoxTheme}
+                  viewMode={rankingViewMode}
+                  onViewModeChange={setRankingViewMode}
+                  onSelectTeam={(id) => setSelectedTeamId(id)}
+                  showDelta={true}
+                  emptyActionLabel="Open Admin Panel"
+                  onEmptyAction={() => handleOpenAdmin('entry')}
+                />
+              )}
+
+              {rankingCategory === 'batting' && (
+                <BattingRankingView
+                  db={db}
+                  rankingCategory={rankingCategory}
+                  onRankingCategoryChange={setRankingCategory}
+                  playerTheme={playerRankingTheme}
+                  isLightTheme={isLightTheme}
+                  isPureSolidTheme={isPureSolidTheme}
+                  canEdit={!pinConfigured || adminUnlocked}
+                  onUpdateDb={handleUpdateDb}
+                  onRequestAdminUnlock={() => handleOpenAdmin('pdf_upload')}
+                  onOpenAdminBatting={() => handleOpenAdmin('batting')}
+                />
+              )}
+
+              {rankingCategory === 'bowling' && (
+                <BowlingRankingView
+                  db={db}
+                  rankingCategory={rankingCategory}
+                  onRankingCategoryChange={setRankingCategory}
+                  playerTheme={playerRankingTheme}
+                  isLightTheme={isLightTheme}
+                  isPureSolidTheme={isPureSolidTheme}
+                  canEdit={!pinConfigured || adminUnlocked}
+                  onUpdateDb={handleUpdateDb}
+                  onRequestAdminUnlock={() => handleOpenAdmin('pdf_upload')}
+                  onOpenAdminBowlingRules={() => handleOpenAdmin('rules', 'bowling')}
+                  onOpenAdminBowlingEntry={() => handleOpenAdmin('bowling')}
+                />
+              )}
+
+              {rankingCategory === 'allrounder' && (
+                <AllRounderRankingView
+                  db={db}
+                  rankingCategory={rankingCategory}
+                  onRankingCategoryChange={setRankingCategory}
+                  playerTheme={playerRankingTheme}
+                  isLightTheme={isLightTheme}
+                  isPureSolidTheme={isPureSolidTheme}
+                  canEdit={!pinConfigured || adminUnlocked}
+                  onUpdateDb={handleUpdateDb}
+                  onRequestAdminUnlock={() => handleOpenAdmin('pdf_upload')}
+                />
+              )}
+
             </section>
 
-            {/* Separate Additional Information Section */}
-            <TeamRankingInsights
-              rows={rankingResult.rows}
-              formatLabel={format}
-              snapshotLabel={rankingResult.snapshotLabel}
-              onSelectTeam={(id) => setSelectedTeamId(id)}
-            />
+            {/* Separate Additional Information Section (Team Ranking only) */}
+            {rankingCategory === 'team' && (
+              <TeamRankingInsights
+                rows={rankingResult.rows}
+                formatLabel={format}
+                snapshotLabel={rankingResult.snapshotLabel}
+                onSelectTeam={(id) => setSelectedTeamId(id)}
+              />
+            )}
 
             {/* Dedicated Admin Section Quick-Access Bar */}
             <section
@@ -471,6 +572,15 @@ export default function App() {
           <TournamentsView db={db} onSelectTeam={(id) => setSelectedTeamId(id)} />
         )}
 
+        {activeView === 'players' && (
+          <PlayersDirectory
+            db={db}
+            canEdit={!pinConfigured || adminUnlocked}
+            onUpdateDb={handleUpdateDb}
+            onRequestAdminUnlock={() => handleOpenAdmin('pdf_upload')}
+          />
+        )}
+
         {activeView === 'teams' && (
           <TeamsDirectory db={db} onSelectTeam={(id) => setSelectedTeamId(id)} />
         )}
@@ -487,6 +597,7 @@ export default function App() {
             <AdminPanel
               db={db}
               initialTab={adminTab}
+              initialRulesSubTab={adminRulesSubTab}
               onUpdateDb={handleUpdateDb}
               onBackToRankings={() => handleNavigate('rankings')}
               pinConfigured={pinConfigured}

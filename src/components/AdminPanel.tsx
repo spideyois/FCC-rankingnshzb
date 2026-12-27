@@ -53,18 +53,38 @@ import {
 } from '../types/fcc';
 import { TeamCrest } from './TeamCrest';
 import { TournamentEntryForm } from './TournamentEntryForm';
+import { PlayerBattingEntryPanel } from './admin/PlayerBattingEntryPanel';
+import { PlayerBowlingEntryPanel } from './admin/PlayerBowlingEntryPanel';
+import { PlayerParticipationPanel } from './admin/PlayerParticipationPanel';
+import { RankingRulesPanel } from './admin/RankingRulesPanel';
+import { EligibilityPanel } from './admin/EligibilityPanel';
+import { SeasonManagementPanel } from './admin/SeasonManagementPanel';
+import { PdfStatsUploadPanel } from './admin/PdfStatsUploadPanel';
 
 interface AdminPanelProps {
   db: FCCDatabase;
   onUpdateDb: (nextDb: FCCDatabase) => void;
   onBackToRankings: () => void;
   initialTab?: AdminTab;
+  initialRulesSubTab?: 'batting' | 'bowling';
   pinConfigured?: boolean;
   onLock?: () => void;
   onPinStateChange?: () => void;
 }
 
-export type AdminTab = 'entry' | 'teams' | 'tournaments' | 'matches' | 'data';
+export type AdminTab =
+  | 'entry'
+  | 'teams'
+  | 'tournaments'
+  | 'matches'
+  | 'data'
+  | 'batting'
+  | 'bowling'
+  | 'participation'
+  | 'rules'
+  | 'eligibility'
+  | 'seasons'
+  | 'pdf_upload';
 
 const STANDING_OPTIONS: StandingPosition[] = [
   'champion',
@@ -132,6 +152,7 @@ export function AdminPanel({
   onUpdateDb,
   onBackToRankings,
   initialTab = 'entry',
+  initialRulesSubTab = 'batting',
   pinConfigured = false,
   onLock,
   onPinStateChange,
@@ -289,32 +310,64 @@ export function AdminPanel({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-1 p-1 bg-[#111113] border border-[#3D3214] rounded-md w-fit">
-        {(
-          [
-            { id: 'entry', label: 'Tournament Data Entry' },
-            { id: 'teams', label: `Team Management (${db.teams.length})` },
-            { id: 'tournaments', label: `Tournaments & Participation (${db.tournaments.length})` },
-            { id: 'matches', label: `Matches (${db.matches.length})` },
-            { id: 'data', label: 'Backup & Data' },
-          ] as { id: AdminTab; label: string }[]
-        ).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => {
-              setTab(item.id);
-              setBanner(null);
-            }}
-            className={`px-3.5 py-2 text-xs font-bold rounded transition-colors whitespace-nowrap shrink-0 ${
-              tab === item.id
-                ? 'bg-[#D4AF37] text-black'
-                : 'text-zinc-300 hover:text-[#F0D27A]'
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-1 p-1 bg-[#111113] border border-[#3D3214] rounded-md w-fit">
+          {(
+            [
+              { id: 'entry', label: 'Tournament Data Entry' },
+              { id: 'teams', label: `Team Management (${db.teams.length})` },
+              { id: 'tournaments', label: `Tournaments & Participation (${db.tournaments.length})` },
+              { id: 'matches', label: `Matches (${db.matches.length})` },
+              { id: 'data', label: 'Backup & Data' },
+            ] as { id: AdminTab; label: string }[]
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                setTab(item.id);
+                setBanner(null);
+              }}
+              className={`px-3.5 py-2 text-xs font-bold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                tab === item.id
+                  ? 'bg-[#D4AF37] text-black'
+                  : 'text-zinc-300 hover:text-[#F0D27A]'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1 p-1 bg-[#14110B] border border-[#5C4A1E] rounded-md w-fit">
+          {(
+            [
+              { id: 'batting', label: `Batting Data Entry (${(db.battingEntries ?? []).length})` },
+              { id: 'bowling', label: `Bowling Data Entry (${(db.bowlingEntries ?? []).length})` },
+              { id: 'pdf_upload', label: `PDF Statistics Upload (${(db.pdfImports ?? []).length})` },
+              { id: 'participation', label: 'Player Season Participation' },
+              { id: 'rules', label: 'Ranking Rules' },
+              { id: 'eligibility', label: 'Ranking Eligibility' },
+              { id: 'seasons', label: 'Season Management' },
+            ] as { id: AdminTab; label: string }[]
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                setTab(item.id);
+                setBanner(null);
+              }}
+              className={`px-3.5 py-2 text-xs font-bold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                tab === item.id
+                  ? 'bg-[#D4AF37] text-black'
+                  : 'text-[#F5D76E]/85 hover:text-[#F5D76E]'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {tab === 'entry' && (
@@ -337,6 +390,38 @@ export function AdminPanel({
           onError={showError}
           onPinStateChange={onPinStateChange}
         />
+      )}
+      {tab === 'batting' && (
+        <PlayerBattingEntryPanel db={db} onUpdateDb={onUpdateDb} onSuccess={showSuccess} onError={showError} />
+      )}
+      {tab === 'bowling' && (
+        <PlayerBowlingEntryPanel db={db} onUpdateDb={onUpdateDb} onSuccess={showSuccess} onError={showError} />
+      )}
+      {tab === 'participation' && (
+        <PlayerParticipationPanel
+          db={db}
+          onUpdateDb={onUpdateDb}
+          onSuccess={showSuccess}
+          onError={showError}
+          onOpenBattingEntry={() => setTab('batting')}
+        />
+      )}
+      {tab === 'rules' && (
+        <RankingRulesPanel
+          db={db}
+          onUpdateDb={onUpdateDb}
+          onSuccess={showSuccess}
+          initialSubTab={initialRulesSubTab}
+        />
+      )}
+      {tab === 'eligibility' && (
+        <EligibilityPanel db={db} onUpdateDb={onUpdateDb} onSuccess={showSuccess} />
+      )}
+      {tab === 'seasons' && (
+        <SeasonManagementPanel db={db} onUpdateDb={onUpdateDb} onSuccess={showSuccess} onError={showError} />
+      )}
+      {tab === 'pdf_upload' && (
+        <PdfStatsUploadPanel db={db} onUpdateDb={onUpdateDb} onSuccess={showSuccess} onError={showError} />
       )}
     </div>
   );

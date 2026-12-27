@@ -9,17 +9,22 @@ import {
   TeamRankingStats,
 } from '../types/fcc';
 import { TeamCrest } from './TeamCrest';
+import { RankingCategoryDropdown } from './RankingCategoryDropdown';
+import type { RankingCategory } from '../types/players';
 
 const FORMAT_OPTIONS: RankingFormat[] = ['BIG', 'MINI', 'COMBINED'];
 
 interface RankingTableProps {
   rows: TeamRankingStats[];
+  rankingCategory: RankingCategory;
+  onRankingCategoryChange: (category: RankingCategory) => void;
   format: RankingFormat;
   onFormatChange: (format: RankingFormat) => void;
   snapshotValue: string;
   availableSnapshots: SnapshotOption[];
   onSnapshotChange: (value: string) => void;
   isLightTheme?: boolean;
+  isPureSolidTheme?: boolean;
   boxTheme: RankingBoxTheme;
   viewMode: RankingViewMode;
   onViewModeChange: (mode: RankingViewMode) => void;
@@ -31,12 +36,15 @@ interface RankingTableProps {
 
 export function RankingTable({
   rows,
+  rankingCategory,
+  onRankingCategoryChange,
   format,
   onFormatChange,
   snapshotValue,
   availableSnapshots,
   onSnapshotChange,
   isLightTheme = false,
+  isPureSolidTheme = false,
   boxTheme,
   viewMode,
   onViewModeChange,
@@ -104,12 +112,6 @@ export function RankingTable({
       ? 'text-[#DC2646]'
       : 'text-[var(--site-accent)]';
 
-  const headingBadgeClass = isSplitBlue
-    ? 'bg-[#1D4ED8]/28 text-[#DBEAFE] border border-[#3B82F6]/50'
-    : isSplitRed
-      ? 'bg-[#2D1017] text-[#FDE2E7] border border-[#7F2436]'
-      : 'fcc-heading-badge';
-
   const topAccentHex = isSplitBlue
     ? '#3B82F6'
     : isSplitRed
@@ -125,14 +127,14 @@ export function RankingTable({
         : '#14110B';
 
   const headerControls = (
-    <div className={`px-3 sm:px-6 pt-3.5 pb-3 ${topBarClass}`}>
-      {/* Centered FCC TEAM RANKING heading badge */}
-      <div className="flex justify-center mb-[10px]">
-        <h2
-          className={`inline-flex items-center justify-center rounded-[6px] py-[6px] px-[16px] text-[14px] sm:text-[15px] font-extrabold tracking-[0.06em] uppercase leading-none font-sans ${headingBadgeClass}`}
-        >
-          FCC TEAM RANKING
-        </h2>
+    <div className={`px-3 sm:px-6 pt-4 pb-3 rounded-t-[var(--site-card-radius)] ${topBarClass}`}>
+      {/* Single Unified Centered Heading Dropdown Inside Ranking Box */}
+      <div className="mb-3.5">
+        <RankingCategoryDropdown
+          value={rankingCategory}
+          onChange={onRankingCategoryChange}
+          variant={isSplitBlue ? 'blue' : isSplitRed ? 'red' : 'theme'}
+        />
       </div>
 
       {/* Inline LATEST season dropdown + Team Count row */}
@@ -243,7 +245,7 @@ export function RankingTable({
 
   if (rows.length === 0) {
     return (
-      <div className={`overflow-hidden transition-colors duration-200 font-sans ${shellClass}`}>
+      <div className={`overflow-visible transition-colors duration-200 font-sans ${shellClass}`}>
         {headerControls}
         <div className="p-12 text-center">
           <Trophy className="w-8 h-8 text-[var(--site-accent)]/70 mx-auto mb-3" />
@@ -269,7 +271,7 @@ export function RankingTable({
 
   return (
     <div
-      className={`overflow-hidden transition-colors duration-200 font-sans ${shellClass}`}
+      className={`overflow-visible transition-colors duration-200 font-sans ${shellClass}`}
     >
       {headerControls}
 
@@ -350,16 +352,24 @@ export function RankingTable({
               const isRank3 = row.rank === 3;
               const teamHex = row.team.primaryColor || '#D4AF37';
 
-              const rankNumberText = row.isTied ? '=' : String(row.rank).padStart(2, '0');
+              const rankNumberText = row.isTied ? '=' : String(row.rank);
               const delta = showDelta ? row.rankDelta : null;
               const hasUp = delta !== null && delta !== undefined && delta > 0;
               const hasDown = delta !== null && delta !== undefined && delta < 0;
 
               const leftContrast = isTeamColorMode
-                ? getBestContrastTextColor(teamHex, 0.42, surfaceHexForContrast)
+                ? getBestContrastTextColor(
+                    teamHex,
+                    isPureSolidTheme ? 1 : 0.42,
+                    surfaceHexForContrast
+                  )
                 : null;
               const rightContrast = isTeamColorMode
-                ? getBestContrastTextColor(teamHex, 0.16, surfaceHexForContrast)
+                ? getBestContrastTextColor(
+                    teamHex,
+                    isPureSolidTheme ? 1 : 0.16,
+                    surfaceHexForContrast
+                  )
                 : null;
               const isLeftDarkText = leftContrast === '#0B0B0D';
               const isRightDarkText = rightContrast === '#0B0B0D';
@@ -754,7 +764,7 @@ export function RankingTable({
         </table>
       </div>
 
-      <div className={`px-5 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-xs ${footerClass}`}>
+      <div className={`px-5 sm:px-6 py-3 rounded-b-[var(--site-card-radius)] flex flex-wrap items-center justify-between gap-2 text-xs ${footerClass}`}>
         <span>
           Rating = Total Points ÷ Total Matches Played · Tiebreakers: Higher Point, then more Match
         </span>

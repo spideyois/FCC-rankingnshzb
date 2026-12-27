@@ -1,10 +1,23 @@
+import type {
+  BattingRulesConfig,
+  BattingSeasonEntry,
+  BowlingRulesConfig,
+  BowlingSeasonEntry,
+  EligibilityRulesConfig,
+  ManagedSeason,
+  PdfImportRecord,
+  Player,
+  PlayerSeasonParticipation,
+} from './players';
+
 export type RankingFormat = 'BIG' | 'MINI' | 'COMBINED';
 export type SiteTheme =
   | 'golden_luxury'
   | 'cyber_grid'
   | 'brutalist_carbon'
   | 'frosted_glass'
-  | 'editorial_light';
+  | 'editorial_light'
+  | 'pure_solid';
 export type RankingBoxTheme = 'split' | 'team';
 export type RankingViewMode = 'short' | 'full';
 export type TournamentFormat = 'BIG' | 'MINI';
@@ -108,6 +121,16 @@ export interface FCCDatabase {
   teams: Team[];
   tournaments: Tournament[];
   matches: MatchRecord[];
+  // Optional player ranking collections (backward compatible with existing backups)
+  players?: Player[];
+  battingEntries?: BattingSeasonEntry[];
+  bowlingEntries?: BowlingSeasonEntry[];
+  playerParticipation?: PlayerSeasonParticipation[];
+  battingRules?: BattingRulesConfig;
+  bowlingRules?: BowlingRulesConfig;
+  eligibilityRules?: EligibilityRulesConfig;
+  seasonMetadata?: ManagedSeason[];
+  pdfImports?: PdfImportRecord[];
 }
 
 export type PointCategory =
