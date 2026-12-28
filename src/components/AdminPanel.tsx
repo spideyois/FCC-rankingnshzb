@@ -442,6 +442,7 @@ function TeamsManager({
   onError: (msg: string) => void;
 }) {
   const logoInputRef = useRef<HTMLInputElement | null>(null);
+  const captainPhotoInputRef = useRef<HTMLInputElement | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [shortCode, setShortCode] = useState('');
@@ -449,6 +450,9 @@ function TeamsManager({
   const [secondaryColor, setSecondaryColor] = useState('#D4AF37');
   const [logoUrl, setLogoUrl] = useState('');
   const [description, setDescription] = useState('');
+  const [captainId, setCaptainId] = useState('');
+  const [captainName, setCaptainName] = useState('');
+  const [captainPhotoUrl, setCaptainPhotoUrl] = useState('');
   const [expandedTeamId, setExpandedTeamId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
@@ -460,7 +464,11 @@ function TeamsManager({
     setSecondaryColor('#D4AF37');
     setLogoUrl('');
     setDescription('');
+    setCaptainId('');
+    setCaptainName('');
+    setCaptainPhotoUrl('');
     if (logoInputRef.current) logoInputRef.current.value = '';
+    if (captainPhotoInputRef.current) captainPhotoInputRef.current.value = '';
   };
 
   const handleEdit = (team: Team) => {
@@ -471,6 +479,9 @@ function TeamsManager({
     setSecondaryColor(team.secondaryColor || '#D4AF37');
     setLogoUrl(team.logoUrl ?? '');
     setDescription(team.description ?? '');
+    setCaptainId(team.captainId ?? '');
+    setCaptainName(team.captainName ?? '');
+    setCaptainPhotoUrl(team.captainPhotoUrl ?? '');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -485,6 +496,20 @@ function TeamsManager({
       onError(err instanceof Error ? err.message : 'Could not process logo image.');
     } finally {
       if (logoInputRef.current) logoInputRef.current.value = '';
+    }
+  };
+
+  const handleCaptainPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const processed = await processLogoFile(file);
+      setCaptainPhotoUrl(processed);
+      onSuccess('Captain photo loaded. Save the team to apply changes.');
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Could not process captain photo.');
+    } finally {
+      if (captainPhotoInputRef.current) captainPhotoInputRef.current.value = '';
     }
   };
 
@@ -513,6 +538,9 @@ function TeamsManager({
                 secondaryColor,
                 logoUrl: logoUrl.trim() || undefined,
                 description: description.trim() || undefined,
+                captainId: captainId.trim() || undefined,
+                captainName: captainName.trim() || undefined,
+                captainPhotoUrl: captainPhotoUrl.trim() || undefined,
               }
             : t
         ),
@@ -528,6 +556,9 @@ function TeamsManager({
         secondaryColor,
         logoUrl: logoUrl.trim() || undefined,
         description: description.trim() || undefined,
+        captainId: captainId.trim() || undefined,
+        captainName: captainName.trim() || undefined,
+        captainPhotoUrl: captainPhotoUrl.trim() || undefined,
       };
       onUpdateDb({ ...db, teams: [...db.teams, newTeam] });
       onSuccess(`Registered "${trimmedName}". Add it to a tournament in Tournament Management to start automatic participation tracking.`);
@@ -727,6 +758,88 @@ function TeamsManager({
                   placeholder="Home ground, captain, team motto, or notes"
                   className={INPUT_CLASS}
                 />
+              </div>
+            </div>
+
+            {/* Optional Captain & Hero Portrait Fields for Premium Team Profile */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 pt-3 border-t border-[#2E2614]">
+              <div>
+                <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
+                  Captain Player (Optional)
+                </label>
+                <select
+                  value={captainId}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setCaptainId(nextId);
+                    if (nextId && !captainName.trim()) {
+                      const p = (db.players ?? []).find((pl) => pl.id === nextId);
+                      if (p) setCaptainName(p.name);
+                    }
+                  }}
+                  className={INPUT_CLASS}
+                >
+                  <option value="">None linked</option>
+                  {(db.players ?? []).map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
+                  Captain Name (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={captainName}
+                  onChange={(e) => setCaptainName(e.target.value)}
+                  placeholder="Displayed on Team Profile hero"
+                  className={INPUT_CLASS}
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
+                  Captain Photo (Optional)
+                </label>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => captainPhotoInputRef.current?.click()}
+                    className="h-10 px-3 text-xs font-semibold bg-[#1B1609] border border-[#5C4A1E] text-[#F0D27A] rounded-md hover:border-[#D4AF37] inline-flex items-center gap-1.5 shrink-0 transition-colors"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    Upload
+                  </button>
+                  <input
+                    ref={captainPhotoInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={handleCaptainPhotoUpload}
+                    className="hidden"
+                  />
+                  <input
+                    type="text"
+                    value={captainPhotoUrl.startsWith('data:') ? 'Captain photo ready' : captainPhotoUrl}
+                    onChange={(e) => setCaptainPhotoUrl(e.target.value)}
+                    readOnly={captainPhotoUrl.startsWith('data:')}
+                    placeholder="Or paste photo URL"
+                    className={INPUT_CLASS}
+                  />
+                  {captainPhotoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setCaptainPhotoUrl('')}
+                      className="h-10 w-10 shrink-0 inline-flex items-center justify-center rounded-md border border-[#4A3B17] text-zinc-400 hover:text-rose-400 hover:border-rose-700"
+                      aria-label="Remove captain photo"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
 

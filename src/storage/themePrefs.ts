@@ -12,7 +12,8 @@ export const SITE_THEME_OPTIONS: {
   swatchPrimary: string;
   swatchBg: string;
 }[] = [
-  { id: 'golden_luxury', label: 'Golden Black Luxury', shortLabel: 'Luxury', swatchPrimary: '#D4AF37', swatchBg: '#090806' },
+  { id: 'golden_luxury', label: 'Team Theme (Golden Royal)', shortLabel: 'Team', swatchPrimary: '#D4AF37', swatchBg: '#090806' },
+  { id: 'general', label: 'General (Blue & Gold)', shortLabel: 'General', swatchPrimary: '#3B82F6', swatchBg: '#071126' },
   { id: 'cyber_grid', label: 'Sharp Cyber Grid', shortLabel: 'Cyber Grid', swatchPrimary: '#38BDF8', swatchBg: '#060B16' },
   { id: 'brutalist_carbon', label: 'Brutalist Carbon', shortLabel: 'Brutalist', swatchPrimary: '#E11D48', swatchBg: '#111011' },
   { id: 'frosted_glass', label: 'Frosted Glass Club', shortLabel: 'Glass Club', swatchPrimary: '#10B981', swatchBg: '#061813' },
@@ -31,6 +32,7 @@ export function loadSiteTheme(): SiteTheme {
   try {
     const val = localStorage.getItem(SITE_THEME_KEY);
     if (
+      val === 'general' ||
       val === 'golden_luxury' ||
       val === 'cyber_grid' ||
       val === 'brutalist_carbon' ||
@@ -69,7 +71,7 @@ export function loadRankingBoxTheme(): RankingBoxTheme {
   } catch {
     // Ignore storage access errors
   }
-  return 'split';
+  return 'team';
 }
 
 export function saveRankingBoxTheme(theme: RankingBoxTheme): void {
@@ -87,7 +89,7 @@ export function loadPlayerRankingTheme(): PlayerRankingTheme {
   } catch {
     // Ignore storage access errors
   }
-  return 'default';
+  return 'team';
 }
 
 export function savePlayerRankingTheme(theme: PlayerRankingTheme): void {

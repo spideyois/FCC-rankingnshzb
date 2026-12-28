@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Calendar, ChevronDown, Lock, Menu, Palette, Shield, X } from 'lucide-react';
+import { Award, Calendar, ChevronDown, Lock, Menu, Palette, Shield, Target, Trophy, X } from 'lucide-react';
 import { AdminLockGate } from './components/AdminLockGate';
 import { AdminPanel, AdminTab } from './components/AdminPanel';
 import { AllRounderRankingView } from './components/AllRounderRankingView';
@@ -8,11 +8,12 @@ import { BowlingRankingView } from './components/BowlingRankingView';
 import { PlayersDirectory } from './components/PlayersDirectory';
 import { RankingTable } from './components/RankingTable';
 import { RulesView } from './components/RulesView';
-import { TeamDetailModal } from './components/TeamDetailModal';
+import { TeamProfileView } from './components/TeamProfileView';
 import { TeamRankingInsights } from './components/TeamRankingInsights';
 import { TeamsDirectory } from './components/TeamsDirectory';
 import { TournamentEntryForm } from './components/TournamentEntryForm';
 import { TournamentsView } from './components/TournamentsView';
+import { TrophyCabinetView } from './components/TrophyCabinetView';
 import type { PlayerRankingTheme, RankingCategory } from './types/players';
 import { calculateFCCRankings, formatLongDate } from './engine/rankingEngine';
 import {
@@ -22,8 +23,6 @@ import {
 } from './storage/adminAuth';
 import { loadDatabase, saveDatabase } from './storage/fccStorage';
 import {
-  loadPlayerRankingTheme,
-  loadRankingBoxTheme,
   loadSiteTheme,
   savePlayerRankingTheme,
   saveRankingBoxTheme,
@@ -38,11 +37,21 @@ import {
   SiteTheme,
 } from './types/fcc';
 
-type AppView = 'rankings' | 'players' | 'entry' | 'tournaments' | 'teams' | 'rules' | 'admin';
+type AppView =
+  | 'rankings'
+  | 'trophy_cabinet'
+  | 'players'
+  | 'entry'
+  | 'tournaments'
+  | 'teams'
+  | 'rules'
+  | 'admin'
+  | 'team_profile';
 
 export default function App() {
   const [db, setDb] = useState<FCCDatabase>(() => loadDatabase());
   const [activeView, setActiveView] = useState<AppView>('rankings');
+  const [previousView, setPreviousView] = useState<AppView>('rankings');
   const [rankingCategory, setRankingCategory] = useState<RankingCategory>('team');
   const [adminTab, setAdminTab] = useState<AdminTab>('entry');
   const [adminRulesSubTab, setAdminRulesSubTab] = useState<'batting' | 'bowling'>('batting');
@@ -51,12 +60,6 @@ export default function App() {
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [siteTheme, setSiteTheme] = useState<SiteTheme>(() => loadSiteTheme());
-  const [rankingBoxTheme, setRankingBoxTheme] = useState<RankingBoxTheme>(() =>
-    loadRankingBoxTheme()
-  );
-  const [playerRankingTheme, setPlayerRankingTheme] = useState<PlayerRankingTheme>(() =>
-    loadPlayerRankingTheme()
-  );
   const [rankingViewMode, setRankingViewMode] = useState<RankingViewMode>('short');
   const [pinConfigured, setPinConfigured] = useState<boolean>(() => hasConfiguredPin());
   const [adminUnlocked, setAdminUnlocked] = useState<boolean>(() => isAdminSessionUnlocked());
@@ -74,15 +77,11 @@ export default function App() {
   // Sync chosen full-site theme to document root & localStorage
   useEffect(() => {
     saveSiteTheme(siteTheme);
+    const derivedBox: RankingBoxTheme = siteTheme === 'general' ? 'split' : 'team';
+    const derivedPlayer: PlayerRankingTheme = siteTheme === 'general' ? 'default' : 'team';
+    saveRankingBoxTheme(derivedBox);
+    savePlayerRankingTheme(derivedPlayer);
   }, [siteTheme]);
-
-  useEffect(() => {
-    saveRankingBoxTheme(rankingBoxTheme);
-  }, [rankingBoxTheme]);
-
-  useEffect(() => {
-    savePlayerRankingTheme(playerRankingTheme);
-  }, [playerRankingTheme]);
 
   // Recalculate active format rankings instantaneously from raw source records
   const rankingResult = useMemo(
@@ -106,8 +105,35 @@ export default function App() {
 
   const handleNavigate = (view: AppView) => {
     setActiveView(view);
+    if (view !== 'team_profile') {
+      setSelectedTeamId(null);
+    }
     setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenTeamProfile = (teamId: string) => {
+    if (activeView !== 'team_profile') {
+      setPreviousView(activeView);
+    }
+    setSelectedTeamId(teamId);
+    setActiveView('team_profile');
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleBackFromTeamProfile = () => {
+    setActiveView(previousView === 'team_profile' ? 'teams' : previousView);
+    setSelectedTeamId(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const backLabelForView = (v: AppView): string => {
+    if (v === 'trophy_cabinet') return 'Back to Trophy Cabinet';
+    if (v === 'teams') return 'Back to Teams';
+    if (v === 'tournaments') return 'Back to Tournaments';
+    if (v === 'rankings') return 'Back to Rankings';
+    return 'Back';
   };
 
   const handleOpenAdmin = (tab: AdminTab = 'entry', rulesSubTab: 'batting' | 'bowling' = 'batting') => {
@@ -115,6 +141,9 @@ export default function App() {
     setAdminRulesSubTab(rulesSubTab);
     handleNavigate('admin');
   };
+
+  const effectiveBoxTheme: RankingBoxTheme = siteTheme === 'general' ? 'split' : 'team';
+  const effectivePlayerTheme: PlayerRankingTheme = siteTheme === 'general' ? 'default' : 'team';
 
   const lastUpdatedText = formatLongDate(db.lastUpdated);
 
@@ -134,14 +163,15 @@ export default function App() {
             onClick={() => handleNavigate('rankings')}
             className="font-display text-[15px] min-[400px]:text-base sm:text-2xl font-extrabold tracking-normal sm:tracking-wide uppercase text-[var(--site-text)] hover:text-[var(--site-accent-bright)] transition-colors whitespace-nowrap shrink-0"
           >
-            Mighty Avengers
+            FCC RANKINGS
           </button>
 
           {/* Zone 2: Single-line nav links (exact order) */}
-          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium">
+          <nav className="hidden lg:flex items-center gap-3 xl:gap-5 text-[12px] xl:text-sm font-medium min-w-0">
             {(
               [
                 { id: 'rankings', label: 'Ranking' },
+                { id: 'trophy_cabinet', label: 'TROPHY CABINET' },
                 { id: 'players', label: 'Players' },
                 { id: 'teams', label: 'Teams' },
                 { id: 'tournaments', label: 'Tournament' },
@@ -153,12 +183,19 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => handleNavigate(item.id)}
-                className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
+                className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1 cursor-pointer ${
                   activeView === item.id
-                    ? 'border-[var(--site-accent)] text-[var(--site-accent-bright)] font-semibold'
-                    : 'border-transparent text-[var(--site-text-muted)] hover:text-[var(--site-text)]'
+                    ? item.id === 'trophy_cabinet'
+                      ? 'border-[#D4AF37] text-[#F5D76E] font-bold'
+                      : 'border-[var(--site-accent)] text-[var(--site-accent-bright)] font-semibold'
+                    : item.id === 'trophy_cabinet'
+                      ? 'border-transparent text-[#F5D76E]/85 hover:text-[#F5D76E] font-semibold'
+                      : 'border-transparent text-[var(--site-text-muted)] hover:text-[var(--site-text)]'
                 }`}
               >
+                {item.id === 'trophy_cabinet' && (
+                  <Trophy className="w-3.5 h-3.5 text-[#D4AF37]" />
+                )}
                 {item.id === 'entry' && pinConfigured && !adminUnlocked && (
                   <Lock className="w-3 h-3 text-[var(--site-accent)]" />
                 )}
@@ -167,31 +204,27 @@ export default function App() {
             ))}
           </nav>
 
-          {/* Zone 3: Compact Website Theme Switcher (ALWAYS visible incl. 360px mobile) + ADMIN + Menu */}
+          {/* Zone 3: Compact Premium Golden Theme Dropdown (includes General) + ADMIN + Menu */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 min-w-0">
             <div className="flex items-center relative shrink-0">
-              <Palette className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[var(--site-accent-bright)] pointer-events-none absolute left-2 sm:left-2.5 top-1/2 -translate-y-1/2" />
+              <Palette className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#F5D76E] pointer-events-none absolute left-2 sm:left-2.5 top-1/2 -translate-y-1/2" />
               <select
                 aria-label="Website theme"
                 value={siteTheme}
                 onChange={(e) => setSiteTheme(e.target.value as SiteTheme)}
-                className="theme-control appearance-none h-8 sm:h-9 w-[102px] min-[400px]:w-[118px] sm:w-auto sm:max-w-[205px] pl-6 sm:pl-8 pr-5 sm:pr-7 text-[11px] sm:text-xs font-semibold truncate focus:outline-none focus:ring-2 focus:ring-[var(--site-accent)] cursor-pointer transition-colors"
+                className="appearance-none h-8 sm:h-9 w-[108px] min-[400px]:w-[126px] sm:w-auto sm:max-w-[155px] xl:max-w-[205px] rounded-[7px] border border-[#D4AF37]/55 bg-gradient-to-b from-[#1E1910] to-[#0D0B07] text-[#FEF3C7] shadow-[inset_0_1px_0_rgba(245,215,110,0.28),0_0_14px_-6px_rgba(212,175,55,0.5)] hover:border-[#F5D76E]/85 pl-6 sm:pl-8 pr-5 sm:pr-7 text-[11px] sm:text-xs font-semibold truncate focus:outline-none focus:ring-2 focus:ring-[#D4AF37] cursor-pointer transition-all"
               >
                 {SITE_THEME_OPTIONS.map((t) => (
                   <option
                     key={t.id}
                     value={t.id}
-                    className={
-                      isLightTheme
-                        ? 'bg-white text-slate-900'
-                        : 'bg-[#0B0B0D] text-white'
-                    }
+                    className="bg-[#0B0B0D] text-[#FAF6EC]"
                   >
                     {t.label}
                   </option>
                 ))}
               </select>
-              <ChevronDown className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[var(--site-accent)] pointer-events-none absolute right-1.5 sm:right-2 top-1/2 -translate-y-1/2" />
+              <ChevronDown className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#F5D76E] pointer-events-none absolute right-1.5 sm:right-2 top-1/2 -translate-y-1/2" />
             </div>
 
             <button
@@ -226,6 +259,7 @@ export default function App() {
             {(
               [
                 { id: 'rankings', label: 'Ranking' },
+                { id: 'trophy_cabinet', label: 'TROPHY CABINET' },
                 { id: 'players', label: 'Players' },
                 { id: 'teams', label: 'Teams' },
                 { id: 'tournaments', label: 'Tournament' },
@@ -240,9 +274,14 @@ export default function App() {
                 className={`flex items-center gap-2 w-full text-left px-3 py-2.5 rounded-md text-sm font-medium ${
                   activeView === item.id
                     ? 'bg-[var(--site-accent-soft)] text-[var(--site-accent-bright)] font-semibold'
-                    : 'text-[var(--site-text-secondary)] hover:bg-[var(--site-row-hover)] hover:text-[var(--site-text)]'
+                    : item.id === 'trophy_cabinet'
+                      ? 'text-[#F5D76E] hover:bg-[var(--site-row-hover)] font-semibold'
+                      : 'text-[var(--site-text-secondary)] hover:bg-[var(--site-row-hover)] hover:text-[var(--site-text)]'
                 }`}
               >
+                {item.id === 'trophy_cabinet' && (
+                  <Trophy className="w-3.5 h-3.5 text-[#D4AF37]" />
+                )}
                 {item.id === 'entry' && pinConfigured && !adminUnlocked && (
                   <Lock className="w-3.5 h-3.5 text-[var(--site-accent)]" />
                 )}
@@ -300,7 +339,7 @@ export default function App() {
               <div className="space-y-2 pb-1">
                 <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
                   <h1 className="font-display text-[32px] min-[390px]:text-4xl sm:text-5xl font-extrabold tracking-tight leading-none text-[var(--site-accent-bright)]">
-                    FCC Team&apos;s Ranking
+                    FCC Rankings • FPL
                   </h1>
                   <span className="inline-flex items-center px-2.5 py-1 rounded-[4px] border border-[var(--site-accent)]/55 bg-[var(--site-accent-soft)] text-[var(--site-accent-bright)] text-[10px] sm:text-xs font-extrabold uppercase tracking-wider leading-none">
                     {rankingCategory === 'team' && !rankingResult.isLatest
@@ -315,77 +354,55 @@ export default function App() {
               </div>
 
               <div className="flex flex-col gap-3">
-                {/* Ranking Box Theme Selector */}
+                {/* Compact 4-Box Ranking Category Selector (Blue & Gold) */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="inline-flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-semibold text-[var(--site-text-muted)]">Ranking Box Theme:</span>
-                    {rankingCategory === 'team' ? (
-                      <div
-                        className="theme-tablist inline-flex items-center"
-                        role="radiogroup"
-                        aria-label="Ranking box theme"
-                      >
+                  <div
+                    className="grid grid-cols-4 gap-2 sm:gap-3 w-full max-w-[460px]"
+                    role="tablist"
+                    aria-label="Ranking category selector"
+                  >
+                    {(
+                      [
+                        { id: 'team', label: 'TEAM', icon: Shield },
+                        { id: 'batting', label: 'BAT', icon: Award },
+                        { id: 'bowling', label: 'BOWL', icon: Target },
+                        { id: 'allrounder', label: 'ALL-ROUNDER', icon: Trophy },
+                      ] as { id: RankingCategory; label: string; icon: typeof Shield }[]
+                    ).map((cat) => {
+                      const Icon = cat.icon;
+                      const isActive = rankingCategory === cat.id;
+                      return (
                         <button
+                          key={cat.id}
                           type="button"
-                          role="radio"
-                          aria-checked={rankingBoxTheme === 'split'}
-                          onClick={() => setRankingBoxTheme('split')}
-                          className={`theme-tab px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
-                            rankingBoxTheme === 'split'
-                              ? 'bg-gradient-to-r from-[#2563EB] to-[#B91C3C] text-white theme-tab-active'
-                              : 'text-[var(--site-text-muted)] hover:text-[var(--site-text)]'
+                          role="tab"
+                          aria-selected={isActive}
+                          onClick={() => setRankingCategory(cat.id)}
+                          className={`group flex flex-col items-center justify-center gap-1.5 h-[66px] sm:h-[74px] rounded-[8px] px-1 border transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#F5D76E] ${
+                            isActive
+                              ? 'bg-gradient-to-b from-[#1D4ED8]/60 via-[#153485]/70 to-[#0B1C47]/90 border-[#F5D76E] text-[#FEF3C7] shadow-[0_0_20px_-4px_rgba(212,175,55,0.6),0_0_16px_-6px_rgba(59,130,246,0.75),inset_0_1px_0_rgba(254,243,199,0.4)]'
+                              : 'bg-[#091224]/90 border-[#1E3A8A]/55 text-blue-100/75 hover:border-[#D4AF37]/70 hover:text-[#F5D76E] hover:bg-[#0F1F3E]'
                           }`}
                         >
-                          Split Mode (Big Blue / Mini Red)
+                          <Icon
+                            className={`w-4 h-4 sm:w-[18px] sm:h-[18px] shrink-0 transition-transform duration-200 ${
+                              isActive
+                                ? 'text-[#F5D76E] scale-110'
+                                : 'text-[#60A5FA]/80 group-hover:text-[#F5D76E]'
+                            }`}
+                          />
+                          <span
+                            className={`font-sans font-extrabold tracking-wide leading-none text-center whitespace-nowrap ${
+                              cat.id === 'allrounder'
+                                ? 'text-[8.5px] min-[390px]:text-[9.5px] sm:text-[10.5px]'
+                                : 'text-[10px] min-[390px]:text-[11px] sm:text-xs'
+                            }`}
+                          >
+                            {cat.label}
+                          </span>
                         </button>
-                        <button
-                          type="button"
-                          role="radio"
-                          aria-checked={rankingBoxTheme === 'team'}
-                          onClick={() => setRankingBoxTheme('team')}
-                          className={`theme-tab px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
-                            rankingBoxTheme === 'team'
-                              ? 'theme-active-accent theme-tab-active'
-                              : 'text-[var(--site-text-muted)] hover:text-[var(--site-text)]'
-                          }`}
-                        >
-                          Team Theme Color
-                        </button>
-                      </div>
-                    ) : (
-                      <div
-                        className="theme-tablist inline-flex items-center"
-                        role="radiogroup"
-                        aria-label="Player ranking box theme"
-                      >
-                        <button
-                          type="button"
-                          role="radio"
-                          aria-checked={playerRankingTheme === 'default'}
-                          onClick={() => setPlayerRankingTheme('default')}
-                          className={`theme-tab px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
-                            playerRankingTheme === 'default'
-                              ? 'bg-[#2563EB] text-white theme-tab-active'
-                              : 'text-[var(--site-text-muted)] hover:text-[var(--site-text)]'
-                          }`}
-                        >
-                          Default Theme
-                        </button>
-                        <button
-                          type="button"
-                          role="radio"
-                          aria-checked={playerRankingTheme === 'team'}
-                          onClick={() => setPlayerRankingTheme('team')}
-                          className={`theme-tab px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
-                            playerRankingTheme === 'team'
-                              ? 'theme-active-accent theme-tab-active'
-                              : 'text-[var(--site-text-muted)] hover:text-[var(--site-text)]'
-                          }`}
-                        >
-                          Last Played Season Team Theme
-                        </button>
-                      </div>
-                    )}
+                      );
+                    })}
                   </div>
 
                   {/* Quick Website Theme Swatches for desktop discovery */}
@@ -420,9 +437,8 @@ export default function App() {
 
               {rankingCategory === 'team' && (
                 <RankingTable
+                  db={db}
                   rows={rankingResult.rows}
-                  rankingCategory={rankingCategory}
-                  onRankingCategoryChange={setRankingCategory}
                   format={format}
                   onFormatChange={setFormat}
                   snapshotValue={snapshotValue}
@@ -430,10 +446,10 @@ export default function App() {
                   onSnapshotChange={setSnapshotValue}
                   isLightTheme={isLightTheme}
                   isPureSolidTheme={isPureSolidTheme}
-                  boxTheme={rankingBoxTheme}
+                  boxTheme={effectiveBoxTheme}
                   viewMode={rankingViewMode}
                   onViewModeChange={setRankingViewMode}
-                  onSelectTeam={(id) => setSelectedTeamId(id)}
+                  onSelectTeam={handleOpenTeamProfile}
                   showDelta={true}
                   emptyActionLabel="Open Admin Panel"
                   onEmptyAction={() => handleOpenAdmin('entry')}
@@ -443,9 +459,7 @@ export default function App() {
               {rankingCategory === 'batting' && (
                 <BattingRankingView
                   db={db}
-                  rankingCategory={rankingCategory}
-                  onRankingCategoryChange={setRankingCategory}
-                  playerTheme={playerRankingTheme}
+                  playerTheme={effectivePlayerTheme}
                   isLightTheme={isLightTheme}
                   isPureSolidTheme={isPureSolidTheme}
                   canEdit={!pinConfigured || adminUnlocked}
@@ -458,9 +472,7 @@ export default function App() {
               {rankingCategory === 'bowling' && (
                 <BowlingRankingView
                   db={db}
-                  rankingCategory={rankingCategory}
-                  onRankingCategoryChange={setRankingCategory}
-                  playerTheme={playerRankingTheme}
+                  playerTheme={effectivePlayerTheme}
                   isLightTheme={isLightTheme}
                   isPureSolidTheme={isPureSolidTheme}
                   canEdit={!pinConfigured || adminUnlocked}
@@ -474,9 +486,7 @@ export default function App() {
               {rankingCategory === 'allrounder' && (
                 <AllRounderRankingView
                   db={db}
-                  rankingCategory={rankingCategory}
-                  onRankingCategoryChange={setRankingCategory}
-                  playerTheme={playerRankingTheme}
+                  playerTheme={effectivePlayerTheme}
                   isLightTheme={isLightTheme}
                   isPureSolidTheme={isPureSolidTheme}
                   canEdit={!pinConfigured || adminUnlocked}
@@ -493,7 +503,7 @@ export default function App() {
                 rows={rankingResult.rows}
                 formatLabel={format}
                 snapshotLabel={rankingResult.snapshotLabel}
-                onSelectTeam={(id) => setSelectedTeamId(id)}
+                onSelectTeam={handleOpenTeamProfile}
               />
             )}
 
@@ -568,8 +578,25 @@ export default function App() {
             <TournamentEntryForm db={db} onUpdateDb={handleUpdateDb} />
           ))}
 
+        {activeView === 'trophy_cabinet' && (
+          <TrophyCabinetView db={db} onSelectTeam={handleOpenTeamProfile} />
+        )}
+
+        {activeView === 'team_profile' && selectedTeamId && (
+          <TeamProfileView
+            db={db}
+            teamId={selectedTeamId}
+            initialFormat={format}
+            canEdit={!pinConfigured || adminUnlocked}
+            onUpdateDb={handleUpdateDb}
+            onRequestAdminUnlock={() => handleOpenAdmin('pdf_upload')}
+            onBack={handleBackFromTeamProfile}
+            backLabel={backLabelForView(previousView)}
+          />
+        )}
+
         {activeView === 'tournaments' && (
-          <TournamentsView db={db} onSelectTeam={(id) => setSelectedTeamId(id)} />
+          <TournamentsView db={db} onSelectTeam={handleOpenTeamProfile} />
         )}
 
         {activeView === 'players' && (
@@ -582,7 +609,7 @@ export default function App() {
         )}
 
         {activeView === 'teams' && (
-          <TeamsDirectory db={db} onSelectTeam={(id) => setSelectedTeamId(id)} />
+          <TeamsDirectory db={db} onSelectTeam={handleOpenTeamProfile} />
         )}
 
         {activeView === 'rules' && <RulesView />}
@@ -622,41 +649,35 @@ export default function App() {
           <div className="flex items-center gap-5">
             <button
               type="button"
+              onClick={() => handleNavigate('trophy_cabinet')}
+              className="hover:text-[#F5D76E] transition-colors cursor-pointer"
+            >
+              Trophy Cabinet
+            </button>
+            <button
+              type="button"
               onClick={() => handleNavigate('rules')}
-              className="hover:text-[var(--site-accent-bright)] transition-colors"
+              className="hover:text-[var(--site-accent-bright)] transition-colors cursor-pointer"
             >
               Scoring Rules
             </button>
             <button
               type="button"
               onClick={() => handleNavigate('tournaments')}
-              className="hover:text-[var(--site-accent-bright)] transition-colors"
+              className="hover:text-[var(--site-accent-bright)] transition-colors cursor-pointer"
             >
               Tournaments
             </button>
             <button
               type="button"
               onClick={() => handleOpenAdmin('entry')}
-              className="hover:text-[var(--site-accent-bright)] transition-colors font-medium text-[var(--site-text-secondary)]"
+              className="hover:text-[var(--site-accent-bright)] transition-colors font-medium text-[var(--site-text-secondary)] cursor-pointer"
             >
               Admin Panel
             </button>
           </div>
         </div>
       </footer>
-
-      {/* ====================================================================
-          TEAM DETAIL & HISTORY DRAWER
-      ==================================================================== */}
-      {selectedTeamId && (
-        <TeamDetailModal
-          db={db}
-          teamId={selectedTeamId}
-          initialFormat={format}
-          snapshotValue={snapshotValue}
-          onClose={() => setSelectedTeamId(null)}
-        />
-      )}
     </div>
   );
 }

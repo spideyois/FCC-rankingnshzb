@@ -6,16 +6,28 @@ import {
   formatPointsDisplay,
   formatSignedDecimal,
 } from '../engine/playerRankingEngine';
+import {
+  BOWLING_STAT_CATEGORIES,
+  BowlingStatCategoryId,
+  calculateBowlingStatCategory,
+  getStatCategoryHeading,
+} from '../engine/statsCategoryEngine';
 import { getBestContrastTextColor } from '../storage/themePrefs';
 import { FCCDatabase, RankingViewMode, TournamentFormat } from '../types/fcc';
-import { BowlingPlayerRankingRow, PlayerRankingTheme, RankingCategory } from '../types/players';
+import { BowlingPlayerRankingRow, PlayerRankingTheme } from '../types/players';
 import { PlayerProfileModal } from './PlayerProfileModal';
-import { RankingCategoryDropdown } from './RankingCategoryDropdown';
+import { CategoryStatDropdown } from './CategoryStatDropdown';
+import { DownloadPicButton } from './DownloadPicButton';
+import { StatRecordsTable } from './StatRecordsTable';
+import type { PosterColumn, PosterConfig, PosterLimit, PosterRow } from '../engine/posterGenerator';
+import {
+  getSeasonTransitionClass,
+  getTop3RowClass,
+  useSeasonTransition,
+} from './useSeasonTransition';
 
 interface BowlingRankingViewProps {
   db: FCCDatabase;
-  rankingCategory: RankingCategory;
-  onRankingCategoryChange: (category: RankingCategory) => void;
   playerTheme: PlayerRankingTheme;
   isLightTheme?: boolean;
   isPureSolidTheme?: boolean;
@@ -28,8 +40,6 @@ interface BowlingRankingViewProps {
 
 export function BowlingRankingView({
   db,
-  rankingCategory,
-  onRankingCategoryChange,
   playerTheme,
   isLightTheme = false,
   isPureSolidTheme = false,
@@ -39,6 +49,7 @@ export function BowlingRankingView({
   onOpenAdminBowlingRules,
   onOpenAdminBowlingEntry,
 }: BowlingRankingViewProps) {
+  const [statCategory, setStatCategory] = useState<BowlingStatCategoryId>('official_ranking');
   const [format, setFormat] = useState<TournamentFormat>('BIG');
   const [snapshotSeason, setSnapshotSeason] = useState<number | null>(null);
   const [viewMode, setViewMode] = useState<RankingViewMode>('short');
@@ -49,6 +60,14 @@ export function BowlingRankingView({
   const result = useMemo(
     () => calculateBowlingRankings(db, format, snapshotSeason),
     [db, format, snapshotSeason]
+  );
+
+  const statResult = useMemo(
+    () =>
+      statCategory === 'official_ranking'
+        ? null
+        : calculateBowlingStatCategory(statCategory, db, result.allRows),
+    [statCategory, db, result.allRows]
   );
 
   const query = search.trim().toLowerCase();
@@ -82,6 +101,9 @@ export function BowlingRankingView({
 
   const isBig = format === 'BIG';
   const isTeamColorMode = playerTheme === 'team';
+  const seasonOrder = snapshotSeason === null ? Number.MAX_SAFE_INTEGER : snapshotSeason;
+  const seasonTransitionDir = useSeasonTransition(seasonOrder);
+  const seasonTransitionClass = getSeasonTransitionClass(seasonTransitionDir);
 
   const shellClass = isBig
     ? 'border-[#1E40AF] bg-[#071126] rounded-[var(--site-card-radius)] border'
@@ -210,17 +232,22 @@ export function BowlingRankingView({
         {/* Header Bar */}
         <div className={`px-3 sm:px-6 pt-4 pb-3 rounded-t-[var(--site-card-radius)] ${headerClass}`}>
           <div className="mb-3.5">
-            <RankingCategoryDropdown
-              value={rankingCategory}
-              onChange={onRankingCategoryChange}
+            <CategoryStatDropdown
+              headingText="FCC BOWLING RANKING"
+              formatSeasonSubtitle={`${isBig ? 'BIG FORMAT' : 'MINI FORMAT'} | ${
+                snapshotSeason === null ? 'LATEST' : `AFTER S-${snapshotSeason}`
+              }`}
+              options={BOWLING_STAT_CATEGORIES}
+              selectedId={statCategory}
+              onChange={(id) => setStatCategory(id as BowlingStatCategoryId)}
               variant={isBig ? 'blue' : 'red'}
             />
           </div>
 
-          {/* Inline LATEST season dropdown + count row (exact match to Team Ranking) */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 mb-[10px]">
-            <div className="flex items-center gap-[10px]">
-              <div className="relative inline-flex items-center">
+          {/* Inline LATEST season dropdown */}
+          <div className="flex items-center justify-between gap-[6px] mb-1.5 w-full flex-nowrap">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="relative inline-flex items-center shrink-0">
                 <select
                   aria-label="Select bowling ranking season"
                   value={snapshotSeason === null ? 'LATEST' : `S-${snapshotSeason}`}
@@ -261,20 +288,128 @@ export function BowlingRankingView({
                   }`}
                 />
               </div>
-
-              <span className={`text-xs font-medium tabular-nums ${isBig ? 'text-blue-200/80' : 'text-rose-100/75'}`}>
-                {result.eligibleRows.length} Ranked
-                {result.ineligibleRows.length > 0 ? ` · ${result.ineligibleRows.length} Ineligible` : ''}
-              </span>
             </div>
 
-            <div className="text-[11px] font-medium text-zinc-300 tabular-nums">
+            <DownloadPicButton
+              variant={isBig ? 'blue' : 'red'}
+              totalCount={statResult ? statResult.rows.length : visibleEligible.length}
+              disabled={Boolean(statResult?.unavailableReason)}
+              getConfig={(limit: PosterLimit): PosterConfig => {
+                const fmtLabel = isBig ? 'Big Format' : 'Mini Format';
+                const snapLabel = snapshotSeason === null ? 'Latest' : `After S-${snapshotSeason}`;
+
+                if (statResult) {
+                  const cols: PosterColumn[] = [
+                    { key: 'rank', label: 'Rank', align: 'center', width: 0.65 },
+                    { key: 'entity', label: 'Player', align: 'left', width: viewMode === 'full' ? 2.5 : 3.3 },
+                    ...(viewMode === 'full'
+                      ? statResult.extraHeaders.map((h, i) => ({
+                          key: `ex${i}`,
+                          label: h,
+                          align: 'center' as const,
+                          width: 0.85,
+                        }))
+                      : []),
+                    { key: 'primary', label: statResult.primaryHeader, align: 'right', width: 1.1, highlight: true },
+                  ];
+                  const pRows: PosterRow[] = statResult.rows.map((r) => {
+                    const values: Record<string, string> = { primary: r.primaryValueDisplay };
+                    r.extraValues.forEach((v, i) => {
+                      values[`ex${i}`] = v;
+                    });
+                    return {
+                      rank: r.rank,
+                      isTied: r.isTied,
+                      name: r.entityName,
+                      subtitle: r.subtitle,
+                      colorHex: r.colorHex,
+                      values,
+                    };
+                  });
+                  const activeOpt = BOWLING_STAT_CATEGORIES.find((c) => c.id === statCategory);
+                  return {
+                    heading: getStatCategoryHeading('FCC Bowling Ranking', activeOpt),
+                    subtitle: `${fmtLabel} | ${snapLabel}`,
+                    categoryTag: undefined,
+                    isTeamColorMode,
+                    isRedVariant: !isBig,
+                    columns: cols,
+                    rows: pRows,
+                    limit,
+                  };
+                }
+
+                const cols: PosterColumn[] =
+                  viewMode === 'full'
+                    ? [
+                        { key: 'rank', label: 'Rank', align: 'center', width: 0.6 },
+                        { key: 'move', label: 'Move', align: 'center', width: 0.75 },
+                        { key: 'entity', label: 'Player', align: 'left', width: 2.5 },
+                        { key: 'inngs', label: 'INNGS', align: 'center', width: 0.7 },
+                        { key: 'wkts', label: 'Wkts', align: 'center', width: 0.65 },
+                        { key: 'overs', label: 'Overs', align: 'center', width: 0.75 },
+                        { key: 'econ', label: 'Econ', align: 'center', width: 0.75 },
+                        { key: 'point', label: 'Point', align: 'right', width: 0.85 },
+                        { key: 'rating', label: 'Rating', align: 'right', width: 0.95, highlight: true },
+                      ]
+                    : [
+                        { key: 'rank', label: 'Rank', align: 'center', width: 0.65 },
+                        { key: 'move', label: 'Move', align: 'center', width: 0.8 },
+                        { key: 'entity', label: 'Player', align: 'left', width: 3.1 },
+                        { key: 'inngs', label: 'INNGS', align: 'right', width: 0.75 },
+                        { key: 'point', label: 'Point', align: 'right', width: 0.9 },
+                        { key: 'rating', label: 'Rating', align: 'right', width: 1.0, highlight: true },
+                      ];
+
+                const pRows: PosterRow[] = visibleEligible.map((r) => ({
+                  rank: r.rank,
+                  isTied: r.isTied,
+                  moveDelta: r.rankDelta,
+                  name: r.player.name,
+                  subtitle: r.latestTeamName || undefined,
+                  colorHex: r.latestTeamColor || '#D4AF37',
+                  values: {
+                    inngs: String(r.totalInnings),
+                    wkts: String(r.totalWickets),
+                    overs: r.totalOversDisplay,
+                    econ: r.totalBallsBowled > 0 ? formatDecimal2(r.overallEconomy) : '—',
+                    point:
+                      result.rulesConfigured && r.effectivePoints !== null
+                        ? formatPointsDisplay(r.effectivePoints)
+                        : 'Pending',
+                    rating:
+                      result.rulesConfigured && r.rating !== null
+                        ? formatDecimal2(r.rating)
+                        : 'Pending',
+                  },
+                }));
+
+                return {
+                  heading: 'FCC Bowling Ranking',
+                  subtitle: `${fmtLabel} | ${snapLabel}`,
+                  isTeamColorMode,
+                  isRedVariant: !isBig,
+                  columns: cols,
+                  rows: pRows,
+                  limit,
+                  footerLeft: `Independent FCC Bowling Ranking  •  ${fmtLabel}`,
+                };
+              }}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-[10px] text-[10.5px] sm:text-[11px] font-medium text-zinc-300 tabular-nums">
+            <span className={isBig ? 'text-blue-200/80' : 'text-rose-100/75'}>
+              {result.eligibleRows.length} Ranked
+              {result.ineligibleRows.length > 0 ? ` · ${result.ineligibleRows.length} Ineligible` : ''}
+            </span>
+            <span>
               Completed: <strong className="text-white">{result.completedSeasonsCount}</strong>
               {' · '}Min Inn:{' '}
               <strong className="text-white">
                 {result.eligibilityConfigured ? result.minInningsRequired : 'Unset (Admin)'}
               </strong>
-            </div>
+            </span>
           </div>
 
           {/* Single-Row Control Bar: BIG / MINI left, Short / Full flush right (exact match to Team Ranking) */}
@@ -344,36 +479,51 @@ export function BowlingRankingView({
           )}
         </div>
 
-        {/* Unconfigured Bowling Rules Banner */}
-        {!result.rulesConfigured && (
-          <div className="px-4 py-3 bg-amber-500/15 border-b border-amber-500/35 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-200">
-            <div className="flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 text-amber-400" />
-              <span>
-                Official FCC Bowling scoring rules are not configured yet. No invented points or fake ratings are displayed until configured.
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={onOpenAdminBowlingRules}
-              className="px-3 py-1.5 rounded-[4px] bg-amber-500 text-black font-bold text-[11px] hover:bg-amber-400 whitespace-nowrap cursor-pointer"
-            >
-              Configure Bowling Rules
-            </button>
-          </div>
-        )}
+        {/* Selected Bowling Stat Category Table OR Official Ranking */}
+        {statResult ? (
+          <StatRecordsTable
+            result={statResult}
+            viewMode={viewMode}
+            isBig={isBig}
+            isTeamColorMode={isTeamColorMode}
+            isPureSolidTheme={isPureSolidTheme}
+            seasonTransitionClass={seasonTransitionClass}
+            transitionKey={`${statCategory}-${format}-${snapshotSeason ?? 'LATEST'}`}
+            entityLabel="Player"
+            onSelectEntity={(id) => setSelectedPlayerId(id)}
+          />
+        ) : (
+          <>
+            {/* Unconfigured Bowling Rules Banner */}
+            {!result.rulesConfigured && (
+              <div className="px-4 py-3 bg-amber-500/15 border-b border-amber-500/35 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-200">
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-amber-400" />
+                  <span>
+                    Official FCC Bowling scoring rules are not configured yet. No invented points or fake ratings are displayed until configured.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={onOpenAdminBowlingRules}
+                  className="px-3 py-1.5 rounded-[4px] bg-amber-500 text-black font-bold text-[11px] hover:bg-amber-400 whitespace-nowrap cursor-pointer"
+                >
+                  Configure Bowling Rules
+                </button>
+              </div>
+            )}
 
-        {!result.eligibilityConfigured && (
-          <div className="px-4 py-2.5 bg-amber-500/10 border-b border-amber-500/25 flex items-center gap-2 text-xs text-amber-200">
-            <AlertCircle className="w-4 h-4 shrink-0 text-amber-400" />
-            <span>
-              Eligibility minimum innings for <strong>{result.completedSeasonsCount} seasons</strong> ({format} format) is not configured yet.
-            </span>
-          </div>
-        )}
+            {!result.eligibilityConfigured && (
+              <div className="px-4 py-2.5 bg-amber-500/10 border-b border-amber-500/25 flex items-center gap-2 text-xs text-amber-200">
+                <AlertCircle className="w-4 h-4 shrink-0 text-amber-400" />
+                <span>
+                  Eligibility minimum innings for <strong>{result.completedSeasonsCount} seasons</strong> ({format} format) is not configured yet.
+                </span>
+              </div>
+            )}
 
-        {/* Leaderboard Table */}
-        {result.allRows.length === 0 ? (
+            {/* Leaderboard Table */}
+            {result.allRows.length === 0 ? (
           <div className="p-12 text-center">
             <Target className="w-8 h-8 text-[var(--site-accent)]/70 mx-auto mb-3" />
             <h3 className="text-base font-semibold text-white">
@@ -478,12 +628,16 @@ export function BowlingRankingView({
                 )}
               </thead>
               <tbody
+                key={`${format}-${snapshotSeason ?? 'LATEST'}`}
                 className={`divide-y tabular-nums ${
                   isBig ? 'divide-[#162C5B]' : 'divide-[rgba(185,45,70,0.22)]'
-                }`}
+                } ${seasonTransitionClass}`}
               >
                 {visibleEligible.map((row) => {
                   const isRank1 = row.rank === 1;
+                  const top3Class = result.rulesConfigured
+                    ? getTop3RowClass(row.rank, isBig ? 'blue' : 'red')
+                    : '';
                   const teamHex = row.latestTeamColor;
                   const useTeamColor = isTeamColorMode && Boolean(teamHex);
 
@@ -578,7 +732,7 @@ export function BowlingRankingView({
                       key={row.player.id}
                       style={rowStyle}
                       onClick={() => setSelectedPlayerId(row.player.id)}
-                      className={`cursor-pointer transition-colors group ${rowBg}`}
+                      className={`cursor-pointer transition-colors group ${rowBg} ${top3Class}`}
                     >
                       {/* 1. Rank (no leading zeros) */}
                       <td
@@ -763,9 +917,11 @@ export function BowlingRankingView({
           <span>Independent FCC Bowling Module · Separate {format} Format</span>
           <span>Click any bowler for full statistics</span>
         </div>
+          </>
+        )}
       </div>
 
-      {result.ineligibleRows.length > 0 && (
+      {!statResult && result.ineligibleRows.length > 0 && (
         <div className="theme-card overflow-hidden">
           <button
             type="button"

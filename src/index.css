@@ -206,6 +206,38 @@
   --site-heading-tracking: -0.01em;
 }
 
+/* ============================================================================
+   7. GENERAL (ORIGINAL FCC BLUE & GOLD THEME)
+============================================================================ */
+[data-theme="general"] {
+  --site-bg: #050B18;
+  --site-header: rgba(6, 13, 30, 0.95);
+  --site-surface: #071126;
+  --site-surface-solid: #071126;
+  --site-surface-alt: #0B1B3B;
+  --site-border: rgba(59, 130, 246, 0.42);
+  --site-border-subtle: rgba(30, 58, 138, 0.55);
+  --site-accent: #D4AF37;
+  --site-accent-bright: #F5D76E;
+  --site-accent-soft: #10244D;
+  --site-on-accent: #071126;
+  --site-text: #F1F5F9;
+  --site-text-secondary: #DBEAFE;
+  --site-text-muted: #93A8CE;
+  --site-row-hover: rgba(37, 99, 235, 0.14);
+  --site-row-alt: rgba(13, 33, 74, 0.45);
+  --site-scroll-thumb: #1E3A8A;
+  --site-scroll-hover: #D4AF37;
+  --site-card-radius: 12px;
+  --site-btn-radius: 6px;
+  --site-control-radius: 6px;
+  --site-card-shadow: inset 0 1px 0 rgba(212, 175, 55, 0.14), 0 18px 46px -22px rgba(37, 99, 235, 0.4);
+  --site-card-border-w: 1px;
+  --site-heading-font: var(--font-sans);
+  --site-heading-transform: none;
+  --site-heading-tracking: -0.02em;
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
@@ -246,6 +278,11 @@
     background-color: #0D1117;
   }
 
+  [data-theme="general"] body {
+    background-image: radial-gradient(ellipse 85% 44% at 50% 0%, rgba(37, 99, 235, 0.18) 0%, rgba(212, 175, 55, 0.05) 45%, transparent 75%);
+    background-repeat: no-repeat;
+  }
+
   h1, h2, .font-display {
     font-family: var(--site-heading-font);
     text-transform: var(--site-heading-transform);
@@ -266,6 +303,11 @@
   border-bottom: 1.5px solid #D4AF37;
   border-image: linear-gradient(90deg, rgba(166, 124, 30, 0.25) 0%, #A67C1E 18%, #FCE38A 50%, #D4AF37 78%, rgba(166, 124, 30, 0.25) 100%) 1;
   box-shadow: inset 0 1px 0 rgba(252, 227, 138, 0.14), 0 10px 28px -18px rgba(212, 175, 55, 0.35);
+}
+
+[data-theme="general"] .theme-header {
+  border-bottom: 1px solid rgba(212, 175, 55, 0.45);
+  box-shadow: inset 0 -1px 0 rgba(59, 130, 246, 0.28), 0 10px 28px -18px rgba(37, 99, 235, 0.45);
 }
 
 [data-theme="brutalist_carbon"] .theme-header {
@@ -609,11 +651,11 @@
   border-left: 4px solid var(--team-color);
 }
 
-/* Pure Solid theme: pure flat opaque team color rows with zero translucency or gradients */
+/* Pure Solid theme: pure flat opaque team color rows with zero white border */
 [data-theme="pure_solid"] .theme-ranking-table tbody tr.team-color-row {
   background-color: var(--team-color);
   background-image: none;
-  box-shadow: inset 4px 0 0 #FFFFFF;
+  box-shadow: inset 4px 0 0 color-mix(in srgb, var(--team-color) 65%, #000000);
 }
 
 [data-theme="pure_solid"] .theme-ranking-table tbody tr.team-color-row:hover {
@@ -664,3 +706,273 @@
 ::-webkit-scrollbar-thumb:hover {
   background: var(--site-scroll-hover);
 }
+
+/* ============================================================================
+   RANKING ANIMATIONS: PURE COLOUR TOP 3 GLOW, 5s RANK #1 FLASH & TRANSITIONS
+   Zero white/whitish lighting — uses actual General (blue/gold) or exact
+   team primary colour (var(--team-color)) in Team Theme mode.
+============================================================================ */
+
+@keyframes fcc-rank1-sheen {
+  0% {
+    background-position: 160% 0, 0 0;
+  }
+  30% {
+    background-position: -60% 0, 0 0;
+  }
+  100% {
+    background-position: -60% 0, 0 0;
+  }
+}
+
+@keyframes fcc-rank1-sheen-single {
+  0% {
+    background-position: 160% 0;
+  }
+  30% {
+    background-position: -60% 0;
+  }
+  100% {
+    background-position: -60% 0;
+  }
+}
+
+@keyframes fcc-rank1-pulse-blue {
+  0%, 100% {
+    box-shadow:
+      inset 0 1.5px 0 rgba(212, 175, 55, 0.7),
+      inset 0 -1px 0 rgba(37, 99, 235, 0.45),
+      inset 0 0 28px -10px rgba(37, 99, 235, 0.38);
+  }
+  15% {
+    box-shadow:
+      inset 0 1.5px 0 rgba(212, 175, 55, 0.95),
+      inset 0 -1.5px 0 rgba(59, 130, 246, 0.75),
+      inset 0 0 42px -6px rgba(212, 175, 55, 0.48),
+      0 0 20px -6px rgba(37, 99, 235, 0.55);
+  }
+  36% {
+    box-shadow:
+      inset 0 1.5px 0 rgba(212, 175, 55, 0.7),
+      inset 0 -1px 0 rgba(37, 99, 235, 0.45),
+      inset 0 0 28px -10px rgba(37, 99, 235, 0.38);
+  }
+}
+
+@keyframes fcc-rank1-pulse-red {
+  0%, 100% {
+    box-shadow:
+      inset 0 1.5px 0 rgba(212, 175, 55, 0.65),
+      inset 0 -1px 0 rgba(185, 28, 60, 0.48),
+      inset 0 0 28px -10px rgba(185, 28, 60, 0.4);
+  }
+  15% {
+    box-shadow:
+      inset 0 1.5px 0 rgba(212, 175, 55, 0.92),
+      inset 0 -1.5px 0 rgba(220, 38, 70, 0.78),
+      inset 0 0 40px -6px rgba(220, 38, 70, 0.48),
+      0 0 20px -6px rgba(185, 28, 60, 0.55);
+  }
+  36% {
+    box-shadow:
+      inset 0 1.5px 0 rgba(212, 175, 55, 0.65),
+      inset 0 -1px 0 rgba(185, 28, 60, 0.48),
+      inset 0 0 28px -10px rgba(185, 28, 60, 0.4);
+  }
+}
+
+@keyframes fcc-rank1-pulse-team {
+  0%, 100% {
+    box-shadow:
+      inset 4.5px 0 0 var(--team-color),
+      inset 0 1.5px 0 color-mix(in srgb, var(--team-color) 80%, transparent),
+      inset 0 -1px 0 color-mix(in srgb, var(--team-color) 55%, transparent),
+      inset 0 0 28px -10px color-mix(in srgb, var(--team-color) 55%, transparent);
+  }
+  15% {
+    box-shadow:
+      inset 5px 0 0 var(--team-color),
+      inset 0 2px 0 var(--team-color),
+      inset 0 -1.5px 0 color-mix(in srgb, var(--team-color) 90%, transparent),
+      inset 0 0 44px -4px color-mix(in srgb, var(--team-color) 85%, transparent),
+      0 0 22px -6px color-mix(in srgb, var(--team-color) 75%, transparent);
+  }
+  36% {
+    box-shadow:
+      inset 4.5px 0 0 var(--team-color),
+      inset 0 1.5px 0 color-mix(in srgb, var(--team-color) 80%, transparent),
+      inset 0 -1px 0 color-mix(in srgb, var(--team-color) 55%, transparent),
+      inset 0 0 28px -10px color-mix(in srgb, var(--team-color) 55%, transparent);
+  }
+}
+
+/* Rank 1 — GENERAL BLUE (pure saturated blue + gold, zero white) */
+.theme-ranking-table tbody tr.rank-row-1:not(.team-color-row) {
+  position: relative;
+  background-image: linear-gradient(
+    112deg,
+    transparent 28%,
+    rgba(37, 99, 235, 0.34) 42%,
+    rgba(212, 175, 55, 0.38) 50%,
+    rgba(37, 99, 235, 0.34) 58%,
+    transparent 72%
+  );
+  background-size: 260% 100%;
+  background-repeat: no-repeat;
+  animation:
+    fcc-rank1-sheen-single 5s ease-in-out infinite,
+    fcc-rank1-pulse-blue 5s ease-in-out infinite;
+}
+
+/* Rank 1 — GENERAL RED (pure saturated crimson + gold, zero white) */
+.theme-ranking-table tbody tr.rank-row-1.rank-variant-red:not(.team-color-row) {
+  background-image: linear-gradient(
+    112deg,
+    transparent 28%,
+    rgba(185, 28, 60, 0.36) 42%,
+    rgba(212, 175, 55, 0.34) 50%,
+    rgba(185, 28, 60, 0.36) 58%,
+    transparent 72%
+  );
+  background-size: 260% 100%;
+  background-repeat: no-repeat;
+  animation:
+    fcc-rank1-sheen-single 5s ease-in-out infinite,
+    fcc-rank1-pulse-red 5s ease-in-out infinite;
+}
+
+.theme-ranking-table tbody tr.rank-row-1:not(.team-color-row) td:first-child {
+  box-shadow: inset 3.5px 0 0 #D4AF37;
+}
+
+/* Rank 1 — TEAM THEME (pure var(--team-color) flash beam + glow, zero white) */
+.theme-ranking-table tbody tr.team-color-row.rank-row-1 {
+  position: relative;
+  background-image:
+    linear-gradient(
+      112deg,
+      transparent 28%,
+      color-mix(in srgb, var(--team-color) 68%, transparent) 50%,
+      transparent 72%
+    ),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--team-color) 42%, transparent) 0%,
+      color-mix(in srgb, var(--team-color) 20%, transparent) 68%,
+      color-mix(in srgb, var(--team-color) 10%, transparent) 100%
+    );
+  background-size: 260% 100%, 100% 100%;
+  background-repeat: no-repeat, no-repeat;
+  animation:
+    fcc-rank1-sheen 5s ease-in-out infinite,
+    fcc-rank1-pulse-team 5s ease-in-out infinite;
+}
+
+/* Pure Solid theme override: keep Rank 1 border in exact team color, no white bar */
+[data-theme="pure_solid"] .theme-ranking-table tbody tr.team-color-row.rank-row-1 {
+  background-image: linear-gradient(
+    112deg,
+    transparent 30%,
+    color-mix(in srgb, var(--team-color) 55%, #000000) 50%,
+    transparent 70%
+  );
+  background-size: 260% 100%;
+  background-repeat: no-repeat;
+  box-shadow: inset 4.5px 0 0 var(--team-color);
+  animation:
+    fcc-rank1-sheen-single 5s ease-in-out infinite,
+    fcc-rank1-pulse-team 5s ease-in-out infinite;
+}
+
+/* Rank 2 — GENERAL (subtle pure blue / crimson glow) */
+.theme-ranking-table tbody tr.rank-row-2:not(.team-color-row) {
+  box-shadow:
+    inset 0 0 24px -10px rgba(37, 99, 235, 0.36),
+    inset 0 1px 0 rgba(59, 130, 246, 0.28);
+}
+
+.theme-ranking-table tbody tr.rank-row-2.rank-variant-red:not(.team-color-row) {
+  box-shadow:
+    inset 0 0 24px -10px rgba(185, 28, 60, 0.34),
+    inset 0 1px 0 rgba(220, 38, 70, 0.26);
+}
+
+.theme-ranking-table tbody tr.rank-row-2:not(.team-color-row) td:first-child {
+  box-shadow: inset 3px 0 0 #3B82F6;
+}
+
+.theme-ranking-table tbody tr.rank-row-2.rank-variant-red:not(.team-color-row) td:first-child {
+  box-shadow: inset 3px 0 0 #DC2646;
+}
+
+/* Rank 2 — TEAM THEME (subtle glow strictly in var(--team-color)) */
+.theme-ranking-table tbody tr.team-color-row.rank-row-2 {
+  box-shadow:
+    inset 4px 0 0 var(--team-color),
+    inset 0 0 26px -10px color-mix(in srgb, var(--team-color) 62%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--team-color) 52%, transparent);
+}
+
+/* Rank 3 — GENERAL (subtle pure gold glow) */
+.theme-ranking-table tbody tr.rank-row-3:not(.team-color-row) {
+  box-shadow:
+    inset 0 0 22px -10px rgba(212, 175, 55, 0.3),
+    inset 0 1px 0 rgba(212, 175, 55, 0.22);
+}
+
+.theme-ranking-table tbody tr.rank-row-3:not(.team-color-row) td:first-child {
+  box-shadow: inset 3px 0 0 #D4AF37;
+}
+
+/* Rank 3 — TEAM THEME (soft glow strictly in var(--team-color)) */
+.theme-ranking-table tbody tr.team-color-row.rank-row-3 {
+  box-shadow:
+    inset 4px 0 0 var(--team-color),
+    inset 0 0 20px -10px color-mix(in srgb, var(--team-color) 46%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--team-color) 38%, transparent);
+}
+
+/* Smooth directional vertical slide + fade for season transitions */
+@keyframes fcc-season-enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fcc-season-enter-down {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fcc-season-enter-up {
+  animation: fcc-season-enter-up 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fcc-season-enter-down {
+  animation: fcc-season-enter-down 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-ranking-table tbody tr.rank-row-1,
+  .theme-ranking-table tbody tr.rank-row-1.rank-variant-red,
+  .theme-ranking-table tbody tr.rank-row-1:not(.team-color-row),
+  .theme-ranking-table tbody tr.rank-row-1.rank-variant-red:not(.team-color-row),
+  .theme-ranking-table tbody tr.team-color-row.rank-row-1,
+  [data-theme="pure_solid"] .theme-ranking-table tbody tr.team-color-row.rank-row-1,
+  .fcc-season-enter-up,
+  .fcc-season-enter-down {
+    animation: none !important;
+  }
+}
+

@@ -4,21 +4,32 @@ import {
   calculateAllRounderRankings,
   formatDecimal2,
 } from '../engine/playerRankingEngine';
+import {
+  ALLROUNDER_STAT_CATEGORIES,
+  AllRounderStatCategoryId,
+  calculateAllRounderStatCategory,
+  getStatCategoryHeading,
+} from '../engine/statsCategoryEngine';
 import { getBestContrastTextColor } from '../storage/themePrefs';
 import { FCCDatabase, RankingViewMode, TournamentFormat } from '../types/fcc';
 import {
   AllRounderPlayerRankingRow,
   AllRounderSelectionMode,
   PlayerRankingTheme,
-  RankingCategory,
 } from '../types/players';
 import { PlayerProfileModal } from './PlayerProfileModal';
-import { RankingCategoryDropdown } from './RankingCategoryDropdown';
+import { CategoryStatDropdown } from './CategoryStatDropdown';
+import { DownloadPicButton } from './DownloadPicButton';
+import { StatRecordsTable } from './StatRecordsTable';
+import type { PosterColumn, PosterConfig, PosterLimit, PosterRow } from '../engine/posterGenerator';
+import {
+  getSeasonTransitionClass,
+  getTop3RowClass,
+  useSeasonTransition,
+} from './useSeasonTransition';
 
 interface AllRounderRankingViewProps {
   db: FCCDatabase;
-  rankingCategory: RankingCategory;
-  onRankingCategoryChange: (category: RankingCategory) => void;
   playerTheme: PlayerRankingTheme;
   isLightTheme?: boolean;
   isPureSolidTheme?: boolean;
@@ -47,8 +58,6 @@ function decodeSelection(val: string): { mode: AllRounderSelectionMode; season: 
 
 export function AllRounderRankingView({
   db,
-  rankingCategory,
-  onRankingCategoryChange,
   playerTheme,
   isLightTheme = false,
   isPureSolidTheme = false,
@@ -56,6 +65,7 @@ export function AllRounderRankingView({
   onUpdateDb,
   onRequestAdminUnlock,
 }: AllRounderRankingViewProps) {
+  const [statCategory, setStatCategory] = useState<AllRounderStatCategoryId>('official_ranking');
   const [format, setFormat] = useState<TournamentFormat>('BIG');
   const [selection, setSelection] = useState<{
     mode: AllRounderSelectionMode;
@@ -69,6 +79,21 @@ export function AllRounderRankingView({
   const result = useMemo(
     () => calculateAllRounderRankings(db, format, selection),
     [db, format, selection]
+  );
+
+  const statResult = useMemo(
+    () =>
+      statCategory === 'official_ranking'
+        ? null
+        : calculateAllRounderStatCategory(
+            statCategory,
+            db,
+            format,
+            selection.season,
+            result.allRows,
+            result.eligibleRows
+          ),
+    [statCategory, db, format, selection.season, result.allRows, result.eligibleRows]
   );
 
   const query = search.trim().toLowerCase();
@@ -103,6 +128,12 @@ export function AllRounderRankingView({
 
   const isBig = format === 'BIG';
   const isTeamColorMode = playerTheme === 'team';
+  const seasonOrder =
+    selection.mode === 'career' || selection.season === null
+      ? Number.MAX_SAFE_INTEGER
+      : selection.season + (selection.mode === 'single_season' ? 0.5 : 0);
+  const seasonTransitionDir = useSeasonTransition(seasonOrder);
+  const seasonTransitionClass = getSeasonTransitionClass(seasonTransitionDir);
 
   const shellClass = isBig
     ? 'border-[#1E40AF] bg-[#071126] rounded-[var(--site-card-radius)] border'
@@ -181,22 +212,31 @@ export function AllRounderRankingView({
         {/* Header Bar */}
         <div className={`px-3 sm:px-6 pt-4 pb-3 rounded-t-[var(--site-card-radius)] ${headerClass}`}>
           <div className="mb-3.5">
-            <RankingCategoryDropdown
-              value={rankingCategory}
-              onChange={onRankingCategoryChange}
+            <CategoryStatDropdown
+              headingText="FCC ALL-ROUNDER RANKING"
+              formatSeasonSubtitle={`${isBig ? 'BIG FORMAT' : 'MINI FORMAT'} | ${
+                selection.mode === 'career' || selection.season === null
+                  ? 'LATEST'
+                  : selection.mode === 'after_season'
+                    ? `AFTER S-${selection.season}`
+                    : `SEASON-${selection.season} ONLY`
+              }`}
+              options={ALLROUNDER_STAT_CATEGORIES}
+              selectedId={statCategory}
+              onChange={(id) => setStatCategory(id as AllRounderStatCategoryId)}
               variant={isBig ? 'blue' : 'red'}
             />
           </div>
 
-          {/* Season / Career Filter Dropdown + Summary Count */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 mb-[10px]">
-            <div className="flex items-center gap-[10px]">
-              <div className="relative inline-flex items-center">
+          {/* Season / Career Filter Dropdown */}
+          <div className="flex items-center justify-between gap-[6px] mb-1.5 w-full flex-nowrap">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="relative inline-flex items-center shrink-0">
                 <select
                   aria-label="Select all-rounder ranking period"
                   value={encodeSelection(selection.mode, selection.season)}
                   onChange={(e) => setSelection(decodeSelection(e.target.value))}
-                  className={`appearance-none rounded-[4px] h-[28px] py-[4px] pl-[10px] pr-[26px] text-[11px] font-bold leading-none focus:outline-none focus:ring-2 cursor-pointer transition-colors ${
+                  className={`appearance-none rounded-[4px] h-[28px] py-[4px] pl-[10px] pr-[26px] text-[11px] font-bold leading-none focus:outline-none focus:ring-2 cursor-pointer transition-colors max-w-[148px] sm:max-w-none truncate ${
                     isBig
                       ? 'bg-[#0D214A] border border-[#3B82F6]/55 text-[#DBEAFE] hover:border-[#60A5FA] focus:ring-[#3B82F6]'
                       : 'bg-[#210D12] border border-[#5C1D28] text-[#FFE4E6] hover:border-[#DC2646] focus:ring-[#B91C3C]'
@@ -245,21 +285,120 @@ export function AllRounderRankingView({
                   }`}
                 />
               </div>
-
-              <span className={`text-xs font-medium tabular-nums ${isBig ? 'text-blue-200/80' : 'text-rose-100/75'}`}>
-                {result.eligibleRows.length} Ranked
-                {result.excludedRows.length > 0 ? ` · ${result.excludedRows.length} Excluded` : ''}
-              </span>
             </div>
 
-            <div className="text-[11px] font-medium text-zinc-300 tabular-nums">
+            <DownloadPicButton
+              variant={isBig ? 'blue' : 'red'}
+              totalCount={statResult ? statResult.rows.length : visibleEligible.length}
+              disabled={Boolean(statResult?.unavailableReason)}
+              getConfig={(limit: PosterLimit): PosterConfig => {
+                const fmtLabel = isBig ? 'Big Format' : 'Mini Format';
+                const snapLabel =
+                  selection.mode === 'career' || selection.season === null
+                    ? 'Latest'
+                    : selection.mode === 'after_season'
+                      ? `After S-${selection.season}`
+                      : `Season-${selection.season} Only`;
+
+                if (statResult) {
+                  const cols: PosterColumn[] = [
+                    { key: 'rank', label: 'Rank', align: 'center', width: 0.65 },
+                    { key: 'entity', label: 'Player', align: 'left', width: viewMode === 'full' ? 2.5 : 3.3 },
+                    ...(viewMode === 'full'
+                      ? statResult.extraHeaders.map((h, i) => ({
+                          key: `ex${i}`,
+                          label: h,
+                          align: 'center' as const,
+                          width: 0.85,
+                        }))
+                      : []),
+                    { key: 'primary', label: statResult.primaryHeader, align: 'right', width: 1.15, highlight: true },
+                  ];
+                  const pRows: PosterRow[] = statResult.rows.map((r) => {
+                    const values: Record<string, string> = { primary: r.primaryValueDisplay };
+                    r.extraValues.forEach((v, i) => {
+                      values[`ex${i}`] = v;
+                    });
+                    return {
+                      rank: r.rank,
+                      isTied: r.isTied,
+                      name: r.entityName,
+                      subtitle: r.subtitle,
+                      colorHex: r.colorHex,
+                      values,
+                    };
+                  });
+                  const activeOpt = ALLROUNDER_STAT_CATEGORIES.find((c) => c.id === statCategory);
+                  return {
+                    heading: getStatCategoryHeading('FCC All-Rounder Ranking', activeOpt),
+                    subtitle: `${fmtLabel} | ${snapLabel}`,
+                    categoryTag: undefined,
+                    isTeamColorMode,
+                    isRedVariant: !isBig,
+                    columns: cols,
+                    rows: pRows,
+                    limit,
+                  };
+                }
+
+                const cols: PosterColumn[] =
+                  viewMode === 'full'
+                    ? [
+                        { key: 'rank', label: 'Rank', align: 'center', width: 0.65 },
+                        { key: 'move', label: 'Move', align: 'center', width: 0.8 },
+                        { key: 'entity', label: 'Player', align: 'left', width: 2.7 },
+                        { key: 'bat', label: 'Batting', align: 'right', width: 0.9 },
+                        { key: 'bowl', label: 'Bowling', align: 'right', width: 0.9 },
+                        { key: 'ar', label: 'All-Rounder', align: 'right', width: 1.15, highlight: true },
+                      ]
+                    : [
+                        { key: 'rank', label: 'Rank', align: 'center', width: 0.65 },
+                        { key: 'move', label: 'Move', align: 'center', width: 0.8 },
+                        { key: 'entity', label: 'Player', align: 'left', width: 3.3 },
+                        { key: 'ar', label: 'Rating', align: 'right', width: 1.2, highlight: true },
+                      ];
+
+                const pRows: PosterRow[] = visibleEligible.map((r) => ({
+                  rank: r.rank,
+                  isTied: r.isTied,
+                  moveDelta: r.rankDelta,
+                  name: r.player.name,
+                  subtitle: r.latestTeamName || undefined,
+                  colorHex: r.latestTeamColor || '#D4AF37',
+                  values: {
+                    bat: r.battingRating !== null ? formatDecimal2(r.battingRating) : '—',
+                    bowl: r.bowlingRating !== null ? formatDecimal2(r.bowlingRating) : '—',
+                    ar: r.allRounderRating !== null ? formatDecimal2(r.allRounderRating) : '—',
+                  },
+                }));
+
+                return {
+                  heading: 'FCC All-Rounder Ranking',
+                  subtitle: `${fmtLabel} | ${snapLabel}`,
+                  isTeamColorMode,
+                  isRedVariant: !isBig,
+                  columns: cols,
+                  rows: pRows,
+                  limit,
+                  footerLeft: `All-rounder Rating = Batting × Bowling  •  ${fmtLabel}`,
+                };
+              }}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-[10px] text-[10.5px] sm:text-[11px] font-medium text-zinc-300 tabular-nums">
+            <span className={isBig ? 'text-blue-200/80' : 'text-rose-100/75'}>
+              {result.eligibleRows.length} Ranked
+              {result.excludedRows.length > 0 ? ` · ${result.excludedRows.length} Excluded` : ''}
+            </span>
+            <span>
               Formula: <strong className="text-white">Batting × Bowling</strong>
               {result.minInningsRequired !== null && result.minInningsRequired > 0 && (
                 <>
                   {' · '}Min Total Inn: <strong className="text-white">{result.minInningsRequired} (Bat + Bowl)</strong>
                 </>
               )}
-            </div>
+            </span>
           </div>
 
           {/* Single-Row Control Bar: BIG / MINI left, Short / Full flush right */}
@@ -329,8 +468,23 @@ export function AllRounderRankingView({
           )}
         </div>
 
-        {/* Leaderboard Table */}
-        {result.allRows.length === 0 ? (
+        {/* Selected All-Rounder Stat Category Table OR Official Ranking */}
+        {statResult ? (
+          <StatRecordsTable
+            result={statResult}
+            viewMode={viewMode}
+            isBig={isBig}
+            isTeamColorMode={isTeamColorMode}
+            isPureSolidTheme={isPureSolidTheme}
+            seasonTransitionClass={seasonTransitionClass}
+            transitionKey={`${statCategory}-${format}-${selection.mode}-${selection.season ?? 'LATEST'}`}
+            entityLabel="Player"
+            onSelectEntity={(id) => setSelectedPlayerId(id)}
+          />
+        ) : (
+          <>
+            {/* Leaderboard Table */}
+            {result.allRows.length === 0 ? (
           <div className="p-12 text-center">
             <Trophy className="w-8 h-8 text-[var(--site-accent)]/70 mx-auto mb-3" />
             <h3 className="text-base font-semibold text-white">
@@ -394,12 +548,14 @@ export function AllRounderRankingView({
                 )}
               </thead>
               <tbody
+                key={`${format}-${selection.mode}-${selection.season ?? 'LATEST'}`}
                 className={`divide-y tabular-nums ${
                   isBig ? 'divide-[#162C5B]' : 'divide-[rgba(185,45,70,0.22)]'
-                }`}
+                } ${seasonTransitionClass}`}
               >
                 {visibleEligible.map((row) => {
                   const isRank1 = row.rank === 1;
+                  const top3Class = getTop3RowClass(row.rank, isBig ? 'blue' : 'red');
                   const teamHex = row.latestTeamColor;
                   const useTeamColor = isTeamColorMode && Boolean(teamHex);
 
@@ -490,7 +646,7 @@ export function AllRounderRankingView({
                       key={row.player.id}
                       style={rowStyle}
                       onClick={() => setSelectedPlayerId(row.player.id)}
-                      className={`cursor-pointer transition-colors group ${rowBg}`}
+                      className={`cursor-pointer transition-colors group ${rowBg} ${top3Class}`}
                     >
                       {/* 1. Rank */}
                       <td className="py-2.5 sm:py-3 pl-2 pr-1 sm:pl-5 sm:pr-2 text-center text-[13px] sm:text-sm whitespace-nowrap">
@@ -584,10 +740,12 @@ export function AllRounderRankingView({
           </span>
           <span>Live: Batting Rating × Bowling Rating</span>
         </div>
+          </>
+        )}
       </div>
 
       {/* Excluded / Non-Qualifying Players */}
-      {result.excludedRows.length > 0 && (
+      {!statResult && result.excludedRows.length > 0 && (
         <div className="theme-card overflow-hidden">
           <button
             type="button"

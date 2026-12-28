@@ -1,7 +1,15 @@
+import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, Trophy } from 'lucide-react';
-import { formatRating, formatSignedPoints } from '../engine/rankingEngine';
+import { formatRating, formatSignedPoints, parseSnapshotSeason } from '../engine/rankingEngine';
+import {
+  calculateTeamStatCategory,
+  getStatCategoryHeading,
+  TEAM_STAT_CATEGORIES,
+  TeamStatCategoryId,
+} from '../engine/statsCategoryEngine';
 import { getBestContrastTextColor } from '../storage/themePrefs';
 import {
+  FCCDatabase,
   RankingBoxTheme,
   RankingFormat,
   RankingViewMode,
@@ -9,15 +17,22 @@ import {
   TeamRankingStats,
 } from '../types/fcc';
 import { TeamCrest } from './TeamCrest';
-import { RankingCategoryDropdown } from './RankingCategoryDropdown';
-import type { RankingCategory } from '../types/players';
+import { CategoryStatDropdown } from './CategoryStatDropdown';
+import { DownloadPicButton } from './DownloadPicButton';
+import { StatRecordsTable } from './StatRecordsTable';
+import type { PosterColumn, PosterConfig, PosterLimit, PosterRow } from '../engine/posterGenerator';
+import {
+  getSeasonOrderFromSnapshot,
+  getSeasonTransitionClass,
+  getTop3RowClass,
+  useSeasonTransition,
+} from './useSeasonTransition';
 
 const FORMAT_OPTIONS: RankingFormat[] = ['BIG', 'MINI', 'COMBINED'];
 
 interface RankingTableProps {
+  db: FCCDatabase;
   rows: TeamRankingStats[];
-  rankingCategory: RankingCategory;
-  onRankingCategoryChange: (category: RankingCategory) => void;
   format: RankingFormat;
   onFormatChange: (format: RankingFormat) => void;
   snapshotValue: string;
@@ -35,9 +50,8 @@ interface RankingTableProps {
 }
 
 export function RankingTable({
+  db,
   rows,
-  rankingCategory,
-  onRankingCategoryChange,
   format,
   onFormatChange,
   snapshotValue,
@@ -53,9 +67,21 @@ export function RankingTable({
   emptyActionLabel,
   onEmptyAction,
 }: RankingTableProps) {
+  const [statCategory, setStatCategory] = useState<TeamStatCategoryId>('official_ranking');
+  const snapshotSeason = parseSnapshotSeason(snapshotValue);
+  const statResult = useMemo(
+    () =>
+      statCategory === 'official_ranking'
+        ? null
+        : calculateTeamStatCategory(statCategory, db, rows, format, snapshotSeason),
+    [statCategory, db, rows, format, snapshotSeason]
+  );
   const isSplitBlue = boxTheme === 'split' && format === 'BIG';
   const isSplitRed = boxTheme === 'split' && format === 'MINI';
   const isTeamColorMode = boxTheme === 'team';
+  const seasonOrder = getSeasonOrderFromSnapshot(snapshotValue);
+  const seasonTransitionDir = useSeasonTransition(seasonOrder);
+  const seasonTransitionClass = getSeasonTransitionClass(seasonTransitionDir);
 
   // Container & header palette depending on active Ranking Box Theme
   const shellClass = isSplitBlue
@@ -128,55 +154,172 @@ export function RankingTable({
 
   const headerControls = (
     <div className={`px-3 sm:px-6 pt-4 pb-3 rounded-t-[var(--site-card-radius)] ${topBarClass}`}>
-      {/* Single Unified Centered Heading Dropdown Inside Ranking Box */}
+      {/* Glamour Dark Blue & Gold Title Box — Team Records & Statistics Dropdown */}
       <div className="mb-3.5">
-        <RankingCategoryDropdown
-          value={rankingCategory}
-          onChange={onRankingCategoryChange}
-          variant={isSplitBlue ? 'blue' : isSplitRed ? 'red' : 'theme'}
+        <CategoryStatDropdown
+          headingText="FCC TEAM RANKING"
+          formatSeasonSubtitle={`${
+            format === 'BIG' ? 'BIG FORMAT' : format === 'MINI' ? 'MINI FORMAT' : 'COMBINED FORMAT'
+          } | ${(
+            availableSnapshots.find((s) => s.value === snapshotValue)?.label ?? snapshotValue
+          ).toUpperCase()}`}
+          options={TEAM_STAT_CATEGORIES}
+          selectedId={statCategory}
+          onChange={(id) => setStatCategory(id as TeamStatCategoryId)}
+          variant={isSplitRed ? 'red' : 'blue'}
         />
       </div>
 
-      {/* Inline LATEST season dropdown + Team Count row */}
-      <div className="flex items-center gap-[10px] mb-[10px]">
-        <div className="relative inline-flex items-center">
-          <select
-            id="season-selector"
-            aria-label="Select ranking season"
-            value={snapshotValue}
-            onChange={(e) => onSnapshotChange(e.target.value)}
-            className={`appearance-none rounded-[4px] h-[28px] py-[4px] pl-[10px] pr-[26px] text-[11px] font-bold leading-none focus:outline-none focus:ring-2 cursor-pointer transition-colors ${snapshotSelectClass}`}
+      {/* Inline LATEST season dropdown + count */}
+      <div className="flex items-center justify-between gap-[6px] mb-[10px] w-full flex-nowrap">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="relative inline-flex items-center shrink-0">
+            <select
+              id="season-selector"
+              aria-label="Select ranking season"
+              value={snapshotValue}
+              onChange={(e) => onSnapshotChange(e.target.value)}
+              className={`appearance-none rounded-[4px] h-[28px] py-[4px] pl-[10px] pr-[26px] text-[11px] font-bold leading-none focus:outline-none focus:ring-2 cursor-pointer transition-colors ${snapshotSelectClass}`}
+            >
+              {availableSnapshots.map((snap) => (
+                <option
+                  key={snap.value}
+                  value={snap.value}
+                  className={
+                    isSplitBlue || isSplitRed || !isLightTheme
+                      ? 'bg-[#0B0B0D] text-white'
+                      : 'bg-white text-slate-900'
+                  }
+                >
+                  {snap.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className={`w-3.5 h-3.5 pointer-events-none absolute right-[7px] top-1/2 -translate-y-1/2 ${snapshotChevronClass}`}
+            />
+          </div>
+
+          <span
+            className={`text-[11px] sm:text-xs font-medium tabular-nums whitespace-nowrap hidden min-[400px]:inline ${
+              isSplitBlue
+                ? 'text-blue-200/80'
+                : isSplitRed
+                  ? 'text-rose-100/75'
+                  : 'text-[var(--site-text-muted)]'
+            }`}
           >
-            {availableSnapshots.map((snap) => (
-              <option
-                key={snap.value}
-                value={snap.value}
-                className={
-                  isSplitBlue || isSplitRed || !isLightTheme
-                    ? 'bg-[#0B0B0D] text-white'
-                    : 'bg-white text-slate-900'
-                }
-              >
-                {snap.label}
-              </option>
-            ))}
-          </select>
-          <ChevronDown
-            className={`w-3.5 h-3.5 pointer-events-none absolute right-[7px] top-1/2 -translate-y-1/2 ${snapshotChevronClass}`}
-          />
+            {rows.length} {rows.length === 1 ? 'Team' : 'Teams'}
+          </span>
         </div>
 
-        <span
-          className={`text-xs font-medium tabular-nums ${
-            isSplitBlue
-              ? 'text-blue-200/80'
-              : isSplitRed
-                ? 'text-rose-100/75'
-                : 'text-[var(--site-text-muted)]'
-          }`}
-        >
-          {rows.length} {rows.length === 1 ? 'Team' : 'Teams'}
-        </span>
+        <DownloadPicButton
+          variant={isSplitRed ? 'red' : 'blue'}
+          totalCount={statResult ? statResult.rows.length : rows.length}
+          disabled={Boolean(statResult?.unavailableReason)}
+          getConfig={(limit: PosterLimit): PosterConfig => {
+            const fmtLabel =
+              format === 'BIG' ? 'Big Format' : format === 'MINI' ? 'Mini Format' : 'Combined Format';
+            const snapLabel =
+              availableSnapshots.find((s) => s.value === snapshotValue)?.label ?? snapshotValue;
+            const prettySnap = snapLabel === 'LATEST' ? 'Latest' : snapLabel;
+
+            if (statResult) {
+              const cols: PosterColumn[] = [
+                { key: 'rank', label: 'Rank', align: 'center', width: 0.7 },
+                { key: 'entity', label: 'Team', align: 'left', width: viewMode === 'full' ? 2.6 : 3.4 },
+                ...(viewMode === 'full'
+                  ? statResult.extraHeaders.map((h, i) => ({
+                      key: `ex${i}`,
+                      label: h,
+                      align: 'center' as const,
+                      width: 0.9,
+                    }))
+                  : []),
+                { key: 'primary', label: statResult.primaryHeader, align: 'right', width: 1.15, highlight: true },
+              ];
+              const pRows: PosterRow[] = statResult.rows.map((r) => {
+                const values: Record<string, string> = { primary: r.primaryValueDisplay };
+                r.extraValues.forEach((v, i) => {
+                  values[`ex${i}`] = v;
+                });
+                return {
+                  rank: r.rank,
+                  isTied: r.isTied,
+                  name: r.entityName,
+                  colorHex: r.colorHex,
+                  logoUrl: r.teamObj?.logoUrl,
+                  shortCode: r.teamObj?.shortCode ?? r.entityShortCode,
+                  values,
+                };
+              });
+              const activeOpt = TEAM_STAT_CATEGORIES.find((c) => c.id === statCategory);
+              return {
+                heading: getStatCategoryHeading('FCC Team Ranking', activeOpt),
+                subtitle: `${fmtLabel} | ${prettySnap}`,
+                categoryTag: undefined,
+                isTeamColorMode,
+                isRedVariant: format === 'MINI',
+                columns: cols,
+                rows: pRows,
+                limit,
+              };
+            }
+
+            const cols: PosterColumn[] =
+              viewMode === 'full'
+                ? [
+                    { key: 'rank', label: 'Rank', align: 'center', width: 0.6 },
+                    { key: 'move', label: 'Move', align: 'center', width: 0.75 },
+                    { key: 'entity', label: 'Team', align: 'left', width: 2.5 },
+                    { key: 'played', label: 'Match', align: 'center', width: 0.7 },
+                    { key: 'won', label: 'W', align: 'center', width: 0.6 },
+                    { key: 'lost', label: 'L', align: 'center', width: 0.6 },
+                    { key: 'champ', label: 'Titles', align: 'center', width: 0.7 },
+                    { key: 'ru', label: 'RU', align: 'center', width: 0.6 },
+                    { key: 'points', label: 'Point', align: 'right', width: 0.85 },
+                    { key: 'rating', label: 'Rating', align: 'right', width: 0.95, highlight: true },
+                  ]
+                : [
+                    { key: 'rank', label: 'Rank', align: 'center', width: 0.65 },
+                    { key: 'move', label: 'Move', align: 'center', width: 0.8 },
+                    { key: 'entity', label: 'Team', align: 'left', width: 3.1 },
+                    { key: 'played', label: 'Match', align: 'right', width: 0.8 },
+                    { key: 'points', label: 'Point', align: 'right', width: 0.95 },
+                    { key: 'rating', label: 'Rating', align: 'right', width: 1.05, highlight: true },
+                  ];
+
+            const pRows: PosterRow[] = rows.map((row) => ({
+              rank: row.rank,
+              isTied: row.isTied,
+              moveDelta: showDelta ? row.rankDelta : null,
+              name: row.team.name,
+              colorHex: row.team.primaryColor || '#D4AF37',
+              logoUrl: row.team.logoUrl,
+              shortCode: row.team.shortCode,
+              values: {
+                played: String(row.played),
+                won: String(row.won),
+                lost: String(row.lost),
+                champ: String(row.championships),
+                ru: String(row.runnerUps),
+                points: formatSignedPoints(row.points),
+                rating: formatRating(row.played > 0 ? row.points / row.played : 0),
+              },
+            }));
+
+            return {
+              heading: 'FCC Team Ranking',
+              subtitle: `${fmtLabel} | ${prettySnap}`,
+              isTeamColorMode,
+              isRedVariant: format === 'MINI',
+              columns: cols,
+              rows: pRows,
+              limit,
+              footerLeft: 'Rating = Total Points ÷ Total Matches Played  •  Official FCC Team Ranking',
+            };
+          }}
+        />
       </div>
 
       {/* Single-Row Control Bar: BIG/MINI/COMBINED left, Short/Full flush right */}
@@ -275,7 +418,21 @@ export function RankingTable({
     >
       {headerControls}
 
-      <div
+      {statResult ? (
+        <StatRecordsTable
+          result={statResult}
+          viewMode={viewMode}
+          isBig={format !== 'MINI'}
+          isTeamColorMode={isTeamColorMode}
+          isPureSolidTheme={isPureSolidTheme}
+          seasonTransitionClass={seasonTransitionClass}
+          transitionKey={`${statCategory}-${format}-${snapshotValue}`}
+          entityLabel="Team"
+          onSelectEntity={onSelectTeam}
+        />
+      ) : (
+        <>
+          <div
         className={
           viewMode === 'short'
             ? 'overflow-x-hidden px-1.5 sm:px-2'
@@ -345,11 +502,13 @@ export function RankingTable({
             )}
           </thead>
 
-          <tbody className={`divide-y ${dividerClass}`}>
+          <tbody key={`${format}-${snapshotValue}`} className={`divide-y ${dividerClass} ${seasonTransitionClass}`}>
             {rows.map((row) => {
               const isRank1 = row.rank === 1;
               const isRank2 = row.rank === 2;
               const isRank3 = row.rank === 3;
+              const rankVariant = isSplitRed ? 'red' : isSplitBlue ? 'blue' : 'theme';
+              const top3Class = getTop3RowClass(row.rank, rankVariant);
               const teamHex = row.team.primaryColor || '#D4AF37';
 
               const rankNumberText = row.isTied ? '=' : String(row.rank);
@@ -564,7 +723,7 @@ export function RankingTable({
                   key={row.team.id}
                   style={rowStyle}
                   onClick={() => onSelectTeam(row.team.id)}
-                  className={`${rowBg} transition-all duration-150 cursor-pointer group`}
+                  className={`${rowBg} ${top3Class} transition-all duration-150 cursor-pointer group`}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
@@ -764,12 +923,14 @@ export function RankingTable({
         </table>
       </div>
 
-      <div className={`px-5 sm:px-6 py-3 rounded-b-[var(--site-card-radius)] flex flex-wrap items-center justify-between gap-2 text-xs ${footerClass}`}>
-        <span>
-          Rating = Total Points ÷ Total Matches Played · Tiebreakers: Higher Point, then more Match
-        </span>
-        <span>Select any team to view complete history</span>
-      </div>
+          <div className={`px-5 sm:px-6 py-3 rounded-b-[var(--site-card-radius)] flex flex-wrap items-center justify-between gap-2 text-xs ${footerClass}`}>
+            <span>
+              Rating = Total Points ÷ Total Matches Played · Tiebreakers: Higher Point, then more Match
+            </span>
+            <span>Select any team to view complete history</span>
+          </div>
+        </>
+      )}
     </div>
   );
 }

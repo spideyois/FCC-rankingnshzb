@@ -6,16 +6,28 @@ import {
   formatPointsDisplay,
   formatSignedDecimal,
 } from '../engine/playerRankingEngine';
+import {
+  BATTING_STAT_CATEGORIES,
+  BattingStatCategoryId,
+  calculateBattingStatCategory,
+  getStatCategoryHeading,
+} from '../engine/statsCategoryEngine';
 import { getBestContrastTextColor } from '../storage/themePrefs';
 import { FCCDatabase, RankingViewMode, TournamentFormat } from '../types/fcc';
-import { BattingPlayerRankingRow, PlayerRankingTheme, RankingCategory } from '../types/players';
+import { BattingPlayerRankingRow, PlayerRankingTheme } from '../types/players';
 import { PlayerProfileModal } from './PlayerProfileModal';
-import { RankingCategoryDropdown } from './RankingCategoryDropdown';
+import { CategoryStatDropdown } from './CategoryStatDropdown';
+import { DownloadPicButton } from './DownloadPicButton';
+import { StatRecordsTable } from './StatRecordsTable';
+import type { PosterColumn, PosterConfig, PosterLimit, PosterRow } from '../engine/posterGenerator';
+import {
+  getSeasonTransitionClass,
+  getTop3RowClass,
+  useSeasonTransition,
+} from './useSeasonTransition';
 
 interface BattingRankingViewProps {
   db: FCCDatabase;
-  rankingCategory: RankingCategory;
-  onRankingCategoryChange: (category: RankingCategory) => void;
   playerTheme: PlayerRankingTheme;
   isLightTheme?: boolean;
   isPureSolidTheme?: boolean;
@@ -27,8 +39,6 @@ interface BattingRankingViewProps {
 
 export function BattingRankingView({
   db,
-  rankingCategory,
-  onRankingCategoryChange,
   playerTheme,
   isLightTheme = false,
   isPureSolidTheme = false,
@@ -37,6 +47,7 @@ export function BattingRankingView({
   onRequestAdminUnlock,
   onOpenAdminBatting,
 }: BattingRankingViewProps) {
+  const [statCategory, setStatCategory] = useState<BattingStatCategoryId>('official_ranking');
   const [format, setFormat] = useState<TournamentFormat>('BIG');
   const [snapshotSeason, setSnapshotSeason] = useState<number | null>(null);
   const [viewMode, setViewMode] = useState<RankingViewMode>('short');
@@ -47,6 +58,14 @@ export function BattingRankingView({
   const result = useMemo(
     () => calculateBattingRankings(db, format, snapshotSeason),
     [db, format, snapshotSeason]
+  );
+
+  const statResult = useMemo(
+    () =>
+      statCategory === 'official_ranking'
+        ? null
+        : calculateBattingStatCategory(statCategory, db, result.allRows),
+    [statCategory, db, result.allRows]
   );
 
   const query = search.trim().toLowerCase();
@@ -80,6 +99,9 @@ export function BattingRankingView({
 
   const isBig = format === 'BIG';
   const isTeamColorMode = playerTheme === 'team';
+  const seasonOrder = snapshotSeason === null ? Number.MAX_SAFE_INTEGER : snapshotSeason;
+  const seasonTransitionDir = useSeasonTransition(seasonOrder);
+  const seasonTransitionClass = getSeasonTransitionClass(seasonTransitionDir);
 
   const shellClass = isBig
     ? 'border-[#1E40AF] bg-[#071126] rounded-[var(--site-card-radius)] border'
@@ -198,17 +220,22 @@ export function BattingRankingView({
         {/* Header Bar */}
         <div className={`px-3 sm:px-6 pt-4 pb-3 rounded-t-[var(--site-card-radius)] ${headerClass}`}>
           <div className="mb-3.5">
-            <RankingCategoryDropdown
-              value={rankingCategory}
-              onChange={onRankingCategoryChange}
+            <CategoryStatDropdown
+              headingText="FCC BATTING RANKING"
+              formatSeasonSubtitle={`${isBig ? 'BIG FORMAT' : 'MINI FORMAT'} | ${
+                snapshotSeason === null ? 'LATEST' : `AFTER S-${snapshotSeason}`
+              }`}
+              options={BATTING_STAT_CATEGORIES}
+              selectedId={statCategory}
+              onChange={(id) => setStatCategory(id as BattingStatCategoryId)}
               variant={isBig ? 'blue' : 'red'}
             />
           </div>
 
-          {/* Inline LATEST season dropdown + count row (exact match to Team Ranking) */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 mb-[10px]">
-            <div className="flex items-center gap-[10px]">
-              <div className="relative inline-flex items-center">
+          {/* Inline LATEST season dropdown */}
+          <div className="flex items-center justify-between gap-[6px] mb-1.5 w-full flex-nowrap">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="relative inline-flex items-center shrink-0">
                 <select
                   aria-label="Select batting ranking season"
                   value={snapshotSeason === null ? 'LATEST' : `S-${snapshotSeason}`}
@@ -249,20 +276,124 @@ export function BattingRankingView({
                   }`}
                 />
               </div>
-
-              <span className={`text-xs font-medium tabular-nums ${isBig ? 'text-blue-200/80' : 'text-rose-100/75'}`}>
-                {result.eligibleRows.length} Ranked
-                {result.ineligibleRows.length > 0 ? ` · ${result.ineligibleRows.length} Ineligible` : ''}
-              </span>
             </div>
 
-            <div className="text-[11px] font-medium text-zinc-300 tabular-nums">
+            <DownloadPicButton
+              variant={isBig ? 'blue' : 'red'}
+              totalCount={statResult ? statResult.rows.length : visibleEligible.length}
+              disabled={Boolean(statResult?.unavailableReason)}
+              getConfig={(limit: PosterLimit): PosterConfig => {
+                const fmtLabel = isBig ? 'Big Format' : 'Mini Format';
+                const snapLabel = snapshotSeason === null ? 'Latest' : `After S-${snapshotSeason}`;
+
+                if (statResult) {
+                  const cols: PosterColumn[] = [
+                    { key: 'rank', label: 'Rank', align: 'center', width: 0.65 },
+                    { key: 'entity', label: 'Player', align: 'left', width: viewMode === 'full' ? 2.5 : 3.3 },
+                    ...(viewMode === 'full'
+                      ? statResult.extraHeaders.map((h, i) => ({
+                          key: `ex${i}`,
+                          label: h,
+                          align: 'center' as const,
+                          width: 0.85,
+                        }))
+                      : []),
+                    { key: 'primary', label: statResult.primaryHeader, align: 'right', width: 1.1, highlight: true },
+                  ];
+                  const pRows: PosterRow[] = statResult.rows.map((r) => {
+                    const values: Record<string, string> = { primary: r.primaryValueDisplay };
+                    r.extraValues.forEach((v, i) => {
+                      values[`ex${i}`] = v;
+                    });
+                    return {
+                      rank: r.rank,
+                      isTied: r.isTied,
+                      name: r.entityName,
+                      subtitle: r.subtitle,
+                      colorHex: r.colorHex,
+                      values,
+                    };
+                  });
+                  const activeOpt = BATTING_STAT_CATEGORIES.find((c) => c.id === statCategory);
+                  return {
+                    heading: getStatCategoryHeading('FCC Batting Ranking', activeOpt),
+                    subtitle: `${fmtLabel} | ${snapLabel}`,
+                    categoryTag: undefined,
+                    isTeamColorMode,
+                    isRedVariant: !isBig,
+                    columns: cols,
+                    rows: pRows,
+                    limit,
+                  };
+                }
+
+                const cols: PosterColumn[] =
+                  viewMode === 'full'
+                    ? [
+                        { key: 'rank', label: 'Rank', align: 'center', width: 0.6 },
+                        { key: 'move', label: 'Move', align: 'center', width: 0.75 },
+                        { key: 'entity', label: 'Player', align: 'left', width: 2.5 },
+                        { key: 'inngs', label: 'INNGS', align: 'center', width: 0.7 },
+                        { key: 'runs', label: 'Runs', align: 'center', width: 0.75 },
+                        { key: 'fifties', label: '50s', align: 'center', width: 0.6 },
+                        { key: 'hundreds', label: '100s', align: 'center', width: 0.6 },
+                        { key: 'sr', label: 'SR', align: 'center', width: 0.8 },
+                        { key: 'point', label: 'Point', align: 'right', width: 0.85 },
+                        { key: 'rating', label: 'Rating', align: 'right', width: 0.95, highlight: true },
+                      ]
+                    : [
+                        { key: 'rank', label: 'Rank', align: 'center', width: 0.65 },
+                        { key: 'move', label: 'Move', align: 'center', width: 0.8 },
+                        { key: 'entity', label: 'Player', align: 'left', width: 3.1 },
+                        { key: 'inngs', label: 'INNGS', align: 'right', width: 0.75 },
+                        { key: 'point', label: 'Point', align: 'right', width: 0.9 },
+                        { key: 'rating', label: 'Rating', align: 'right', width: 1.0, highlight: true },
+                      ];
+
+                const pRows: PosterRow[] = visibleEligible.map((r) => ({
+                  rank: r.rank,
+                  isTied: r.isTied,
+                  moveDelta: r.rankDelta,
+                  name: r.player.name,
+                  subtitle: r.latestTeamName || undefined,
+                  colorHex: r.latestTeamColor || '#D4AF37',
+                  values: {
+                    inngs: String(r.totalInnings),
+                    runs: String(r.totalRuns),
+                    fifties: String(r.total50 + r.totalFinal50),
+                    hundreds: String(r.total100 + r.totalFinal100),
+                    sr: r.totalBallsFaced > 0 ? formatDecimal2(r.overallStrikeRate) : '—',
+                    point: formatPointsDisplay(r.effectivePoints),
+                    rating: formatDecimal2(r.rating),
+                  },
+                }));
+
+                return {
+                  heading: 'FCC Batting Ranking',
+                  subtitle: `${fmtLabel} | ${snapLabel}`,
+                  isTeamColorMode,
+                  isRedVariant: !isBig,
+                  columns: cols,
+                  rows: pRows,
+                  limit,
+                  footerLeft: `Rating = Effective Points ÷ Total Innings  •  ${fmtLabel}`,
+                };
+              }}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-[10px] text-[10.5px] sm:text-[11px] font-medium text-zinc-300 tabular-nums">
+            <span className={isBig ? 'text-blue-200/80' : 'text-rose-100/75'}>
+              {result.eligibleRows.length} Ranked
+              {result.ineligibleRows.length > 0 ? ` · ${result.ineligibleRows.length} Ineligible` : ''}
+            </span>
+            <span>
               Completed: <strong className="text-white">{result.completedSeasonsCount}</strong>
               {' · '}Min Inn:{' '}
               <strong className="text-white">
                 {result.eligibilityConfigured ? result.minInningsRequired : 'Unset (Admin)'}
               </strong>
-            </div>
+            </span>
           </div>
 
           {/* Single-Row Control Bar: BIG / MINI left, Short / Full flush right (exact match to Team Ranking) */}
@@ -332,18 +463,33 @@ export function BattingRankingView({
           )}
         </div>
 
-        {/* Unconfigured Seasons Notice */}
-        {!result.eligibilityConfigured && (
-          <div className="px-4 py-2.5 bg-amber-500/15 border-b border-amber-500/35 flex items-center gap-2 text-xs text-amber-200">
-            <AlertCircle className="w-4 h-4 shrink-0 text-amber-400" />
-            <span>
-              Eligibility minimum innings for <strong>{result.completedSeasonsCount} seasons</strong> ({format} format) is not configured yet. Set it in <strong>Admin Panel → Ranking Eligibility</strong>.
-            </span>
-          </div>
-        )}
+        {/* Selected Batting Stat Category Table OR Official Ranking */}
+        {statResult ? (
+          <StatRecordsTable
+            result={statResult}
+            viewMode={viewMode}
+            isBig={isBig}
+            isTeamColorMode={isTeamColorMode}
+            isPureSolidTheme={isPureSolidTheme}
+            seasonTransitionClass={seasonTransitionClass}
+            transitionKey={`${statCategory}-${format}-${snapshotSeason ?? 'LATEST'}`}
+            entityLabel="Player"
+            onSelectEntity={(id) => setSelectedPlayerId(id)}
+          />
+        ) : (
+          <>
+            {/* Unconfigured Seasons Notice */}
+            {!result.eligibilityConfigured && (
+              <div className="px-4 py-2.5 bg-amber-500/15 border-b border-amber-500/35 flex items-center gap-2 text-xs text-amber-200">
+                <AlertCircle className="w-4 h-4 shrink-0 text-amber-400" />
+                <span>
+                  Eligibility minimum innings for <strong>{result.completedSeasonsCount} seasons</strong> ({format} format) is not configured yet. Set it in <strong>Admin Panel → Ranking Eligibility</strong>.
+                </span>
+              </div>
+            )}
 
-        {/* Leaderboard Table */}
-        {result.allRows.length === 0 ? (
+            {/* Leaderboard Table */}
+            {result.allRows.length === 0 ? (
           <div className="p-12 text-center">
             <Trophy className="w-8 h-8 text-[var(--site-accent)]/70 mx-auto mb-3" />
             <h3 className="text-base font-semibold text-white">
@@ -440,12 +586,14 @@ export function BattingRankingView({
                 )}
               </thead>
               <tbody
+                key={`${format}-${snapshotSeason ?? 'LATEST'}`}
                 className={`divide-y tabular-nums ${
                   isBig ? 'divide-[#162C5B]' : 'divide-[rgba(185,45,70,0.22)]'
-                }`}
+                } ${seasonTransitionClass}`}
               >
                 {visibleEligible.map((row) => {
                   const isRank1 = row.rank === 1;
+                  const top3Class = getTop3RowClass(row.rank, isBig ? 'blue' : 'red');
                   const teamHex = row.latestTeamColor;
                   const useTeamColor = isTeamColorMode && Boolean(teamHex);
 
@@ -533,7 +681,7 @@ export function BattingRankingView({
                       key={row.player.id}
                       style={rowStyle}
                       onClick={() => setSelectedPlayerId(row.player.id)}
-                      className={`cursor-pointer transition-colors group ${rowBg}`}
+                      className={`cursor-pointer transition-colors group ${rowBg} ${top3Class}`}
                     >
                       {/* 1. Rank (no leading zeros) */}
                       <td
@@ -705,10 +853,12 @@ export function BattingRankingView({
           <span>Rating = Effective Career Points ÷ Total Innings · Separate {format} Format</span>
           <span>Click any player for full point breakdown</span>
         </div>
+          </>
+        )}
       </div>
 
       {/* Ineligible Players Drawer */}
-      {result.ineligibleRows.length > 0 && (
+      {!statResult && result.ineligibleRows.length > 0 && (
         <div className="theme-card overflow-hidden">
           <button
             type="button"

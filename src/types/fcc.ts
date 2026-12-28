@@ -12,6 +12,7 @@ import type {
 
 export type RankingFormat = 'BIG' | 'MINI' | 'COMBINED';
 export type SiteTheme =
+  | 'general'
   | 'golden_luxury'
   | 'cyber_grid'
   | 'brutalist_carbon'
@@ -78,6 +79,10 @@ export interface Team {
   /** @deprecated Auto-detected strictly from Tournament participation records. */
   joinedSeason?: number;
   isFeatured?: boolean;
+  /** Optional captain assignment & photo for Premium Team Profile hero */
+  captainId?: string;
+  captainName?: string;
+  captainPhotoUrl?: string;
 }
 
 export interface TournamentStanding {

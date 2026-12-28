@@ -8,6 +8,8 @@ export interface Player {
   name: string;
   createdAt: string;
   notes?: string;
+  photoUrl?: string;
+  role?: string;
 }
 
 export type PlayerParticipationStatus = 'played' | 'skipped';
